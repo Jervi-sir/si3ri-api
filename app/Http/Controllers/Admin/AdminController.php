@@ -13,6 +13,7 @@ use App\Models\ProductCategory;
 use App\Models\Store;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Support\GoldHistoryImporter;
 use App\Support\SofizPay;
 use App\Support\Wilayas;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -148,6 +150,68 @@ class AdminController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Synchronisation XAU/USD exécutée.',
+        ]);
+
+        return to_route('admin.index');
+    }
+
+    public function importGoldHistory(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'symbol' => ['nullable', 'string', 'max:16'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'start_timestamp' => ['nullable', 'integer', 'min:0'],
+            'end_timestamp' => ['nullable', 'integer', 'min:0'],
+            'group_by' => ['nullable', 'string', Rule::in(GoldHistoryImporter::ALLOWED_GROUP_BY)],
+            'aggregation' => ['nullable', 'string', Rule::in(GoldHistoryImporter::ALLOWED_AGGREGATIONS)],
+            'order_by' => ['nullable', 'string', Rule::in(GoldHistoryImporter::ALLOWED_ORDER_BY)],
+        ]);
+
+        $now = now()->utc();
+        $endTimestamp = isset($validated['end_timestamp'])
+            ? (int) $validated['end_timestamp']
+            : $now->getTimestamp();
+
+        $days = (int) ($validated['days'] ?? 90);
+        $startTimestamp = isset($validated['start_timestamp'])
+            ? (int) $validated['start_timestamp']
+            : $now->copy()->subDays($days)->getTimestamp();
+
+        if ($endTimestamp < $startTimestamp) {
+            throw ValidationException::withMessages([
+                'end_timestamp' => 'end_timestamp must be greater than or equal to start_timestamp.',
+            ]);
+        }
+
+        $result = GoldHistoryImporter::import(
+            startTimestamp: $startTimestamp,
+            endTimestamp: $endTimestamp,
+            symbol: (string) ($validated['symbol'] ?? 'XAU'),
+            groupBy: (string) ($validated['group_by'] ?? 'day'),
+            aggregation: (string) ($validated['aggregation'] ?? 'max'),
+            orderBy: (string) ($validated['order_by'] ?? 'asc'),
+        );
+
+        if (! $result['ok']) {
+            if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+                return response()->json($result, 422);
+            }
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $result['error'] ?? "Échec de l'importation de l'historique XAU/USD.",
+            ]);
+
+            return to_route('admin.index');
+        }
+
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json($result);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "Historique XAU/USD importé : {$result['created']} ajoutés, {$result['skipped']} ignorés.",
         ]);
 
         return to_route('admin.index');

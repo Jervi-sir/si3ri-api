@@ -7,13 +7,17 @@ use App\Http\Controllers\Dashboard\StoreController;
 use App\Http\Controllers\Dashboard\StoreGoldPriceController;
 use App\Http\Controllers\Dashboard\StoreProductController;
 use App\Http\Controllers\Dashboard\StoreSubscriptionController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/locale', LocaleController::class)->name('locale.update');
+
 // Public marketing, gold tracker, comparator, marketplace & storefronts
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::get('/gold', [PublicPageController::class, 'gold'])->name('gold.index');
+Route::get('/gold/live', [PublicPageController::class, 'goldLive'])->name('gold.live');
 Route::get('/gold/history', [PublicPageController::class, 'goldHistory'])->name('gold.history');
 Route::get('/gold/prices', [PublicPageController::class, 'goldPrices'])->name('gold.prices');
 Route::get('/gold/calculator', [PublicPageController::class, 'goldCalculator'])->name('gold.calculator');
@@ -64,6 +68,7 @@ Route::middleware(['auth', 'verified', EnsureUserIsAdmin::class])
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::put('/stores/{store}/status', [AdminController::class, 'updateStoreStatus'])->name('stores.status');
         Route::post('/gold/sync', [AdminController::class, 'syncGoldNow'])->name('gold.sync');
+        Route::post('/gold/history/import', [AdminController::class, 'importGoldHistory'])->name('gold.history.import');
         Route::post('/payments/{payment}/reconcile', [AdminController::class, 'reconcilePayment'])->name('payments.reconcile');
         Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
         Route::post('/plans', [AdminController::class, 'storePlan'])->name('plans.store');

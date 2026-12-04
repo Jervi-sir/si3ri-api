@@ -22,6 +22,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { compressImage, formatFileSize } from '@/lib/compress-image';
 import {
@@ -71,6 +73,31 @@ export default function ProductEdit({
     product: ProductEditData;
     views: ViewRow[];
 }) {
+    const { t, locale } = useTranslation();
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
+    const purityLabel = (p: GoldPurity): string => {
+        return t(`gold.karat_${p}` as TranslationKey) || PURITY_LABELS[p];
+    };
+
+    const statusLabel = (s: string): string => {
+        if (s === 'published') return t('store_products.status_published');
+        if (s === 'draft') return t('store_products.status_draft');
+        if (s === 'archived') return t('store_products.status_archived');
+        return s;
+    };
+
     const [name, setName] = useState(product.name);
     const [categoryId, setCategoryId] = useState(product.category_id ?? '');
     const [description, setDescription] = useState(product.description ?? '');
@@ -175,8 +202,18 @@ export default function ProductEdit({
     }
 
     return (
-        <JewelerLayout store={store} title={`Modifier - ${product.name}`}>
-            <Head title={`Modifier ${product.name} - ${store.name}`} />
+        <JewelerLayout
+            store={store}
+            title={t('store_product_edit.layout_title', {
+                name: product.name,
+            })}
+        >
+            <Head
+                title={t('store_product_edit.head_title', {
+                    name: product.name,
+                    store: store.name,
+                })}
+            />
 
             {/* Top Action & Stats Bar */}
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -187,8 +224,11 @@ export default function ProductEdit({
                     className="rounded-none"
                 >
                     <Link href={`/dashboard/stores/${store.id}/products`}>
-                        <ArrowLeft data-icon="inline-start" />
-                        Retour au catalogue
+                        <ArrowLeft
+                            data-icon="inline-start"
+                            className="rtl:rotate-180"
+                        />
+                        {t('store_product_edit.back_to_catalog')}
                     </Link>
                 </Button>
 
@@ -199,16 +239,16 @@ export default function ProductEdit({
                             className="gap-1 rounded-none border-primary text-primary"
                         >
                             <Star className="size-3 fill-primary" />
-                            Carrousel
+                            {t('store_products.carousel_badge')}
                         </Badge>
                     )}
                     <Badge variant="outline" className="rounded-none uppercase">
-                        {product.status}
+                        {statusLabel(product.status)}
                     </Badge>
                     <Button size="sm" asChild className="rounded-none">
                         <Link href={`/marketplace/${product.slug}`}>
                             <ExternalLink data-icon="inline-start" />
-                            Voir l&apos;aperçu
+                            {t('store_product_edit.view_preview_btn')}
                         </Link>
                     </Button>
                 </div>
@@ -218,15 +258,18 @@ export default function ProductEdit({
             <div className="mb-8 grid gap-4 sm:grid-cols-3">
                 <div className="border border-border bg-card p-4">
                     <div className="text-xs text-muted-foreground uppercase">
-                        Prix affiché actuel
+                        {t('store_product_edit.kpi_current_price')}
                     </div>
-                    <div className="mt-1 text-2xl font-bold tabular-nums">
+                    <div
+                        dir="ltr"
+                        className="mt-1 w-fit text-2xl font-bold tabular-nums"
+                    >
                         {formatDzd(product.computed_price_dzd)}
                     </div>
                 </div>
                 <div className="border border-border bg-card p-4">
                     <div className="text-xs text-muted-foreground uppercase">
-                        Vues totales
+                        {t('store_products.kpi_views')}
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-2xl font-bold tabular-nums">
                         <Eye className="size-5 text-primary" />
@@ -235,7 +278,7 @@ export default function ProductEdit({
                 </div>
                 <div className="border border-border bg-card p-4">
                     <div className="text-xs text-muted-foreground uppercase">
-                        Visiteurs uniques
+                        {t('store_products.kpi_visitors')}
                     </div>
                     <div className="mt-1 text-2xl font-bold text-primary tabular-nums">
                         {product.unique_visitors_count}
@@ -249,12 +292,14 @@ export default function ProductEdit({
                 className="mb-10 flex flex-col gap-5 border border-border bg-card p-6"
             >
                 <h2 className="text-base font-bold">
-                    Informations &amp; photos du bijou
+                    {t('store_product_edit.form_heading')}
                 </h2>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="name">Nom du bijou *</Label>
+                        <Label htmlFor="name">
+                            {t('store_products.name_label')}
+                        </Label>
                         <Input
                             id="name"
                             value={name}
@@ -265,13 +310,15 @@ export default function ProductEdit({
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Catégorie</Label>
+                        <Label>{t('store_products.category_label')}</Label>
                         <select
                             value={categoryId}
                             onChange={(e) => setCategoryId(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="">Sans catégorie</option>
+                            <option value="">
+                                {t('store_products.no_category')}
+                            </option>
                             {categories.map((c) => (
                                 <option key={c.id} value={c.id}>
                                     {c.name_fr}
@@ -281,21 +328,23 @@ export default function ProductEdit({
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Mode de tarification</Label>
+                        <Label>{t('store_products.pricing_mode_label')}</Label>
                         <select
                             value={pricingMode}
                             onChange={(e) => setPricingMode(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
                             <option value="weight_based">
-                                Au poids (automatique)
+                                {t('store_products.mode_weight')}
                             </option>
-                            <option value="fixed">Prix fixe (DZD)</option>
+                            <option value="fixed">
+                                {t('store_products.mode_fixed')}
+                            </option>
                         </select>
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Carat</Label>
+                        <Label>{t('store_products.purity_label')}</Label>
                         <select
                             value={purity}
                             onChange={(e) => setPurity(e.target.value)}
@@ -304,7 +353,7 @@ export default function ProductEdit({
                             {(Object.keys(PURITY_LABELS) as GoldPurity[]).map(
                                 (p) => (
                                     <option key={p} value={p}>
-                                        {PURITY_LABELS[p]}
+                                        {purityLabel(p)}
                                     </option>
                                 ),
                             )}
@@ -312,25 +361,26 @@ export default function ProductEdit({
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Origine</Label>
+                        <Label>{t('store_products.origin_label')}</Label>
                         <select
                             value={origin}
                             onChange={(e) => setOrigin(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            {Object.entries(ORIGIN_LABELS).map(([k, label]) => (
+                            {Object.keys(ORIGIN_LABELS).map((k) => (
                                 <option key={k} value={k}>
-                                    {label}
+                                    {originLabel(k)}
                                 </option>
                             ))}
                         </select>
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Poids (g)</Label>
+                        <Label>{t('store_products.weight_label')}</Label>
                         <Input
                             type="number"
                             step="0.01"
+                            dir="ltr"
                             value={weightGrams}
                             onChange={(e) => setWeightGrams(e.target.value)}
                             className="rounded-none tabular-nums"
@@ -340,10 +390,13 @@ export default function ProductEdit({
 
                     {pricingMode === 'fixed' ? (
                         <div className="flex flex-col gap-1.5">
-                            <Label>Prix fixe (DZD)</Label>
+                            <Label>
+                                {t('store_products.fixed_price_label')}
+                            </Label>
                             <Input
                                 type="number"
                                 step="1"
+                                dir="ltr"
                                 value={fixedPriceDzd}
                                 onChange={(e) =>
                                     setFixedPriceDzd(e.target.value)
@@ -354,10 +407,13 @@ export default function ProductEdit({
                         </div>
                     ) : (
                         <div className="flex flex-col gap-1.5">
-                            <Label>Frais de façon (DZD)</Label>
+                            <Label>
+                                {t('store_products.craftsmanship_label')}
+                            </Label>
                             <Input
                                 type="number"
                                 step="100"
+                                dir="ltr"
                                 value={craftsmanshipFeeDzd}
                                 onChange={(e) =>
                                     setCraftsmanshipFeeDzd(e.target.value)
@@ -368,15 +424,21 @@ export default function ProductEdit({
                     )}
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Statut</Label>
+                        <Label>{t('store_products.status_label')}</Label>
                         <select
                             value={status}
                             onChange={(e) => setStatus(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="published">Publié</option>
-                            <option value="draft">Brouillon</option>
-                            <option value="archived">Archivé</option>
+                            <option value="published">
+                                {t('store_products.status_published')}
+                            </option>
+                            <option value="draft">
+                                {t('store_products.status_draft')}
+                            </option>
+                            <option value="archived">
+                                {t('store_products.status_archived')}
+                            </option>
                         </select>
                     </div>
 
@@ -386,17 +448,22 @@ export default function ProductEdit({
                             checked={isAvailable}
                             onChange={(e) => setIsAvailable(e.target.checked)}
                         />
-                        <span>Disponible en stock</span>
+                        <span>
+                            {t('store_product_edit.available_checkbox')}
+                        </span>
                     </label>
                 </div>
 
                 {/* Media Gallery Manager */}
                 <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Label>Photos ({totalMediaCount} / 6)</Label>
+                        <Label>
+                            {t('store_product_edit.photos_count_label', {
+                                count: totalMediaCount,
+                            })}
+                        </Label>
                         <span className="text-[11px] text-muted-foreground">
-                            Glissez-déposez ou utilisez les flèches pour trier
-                            les photos enregistrées.
+                            {t('store_product_edit.photos_reorder_hint')}
                         </span>
                     </div>
 
@@ -426,8 +493,8 @@ export default function ProductEdit({
                                     className="size-full object-cover"
                                 />
                                 {idx === 0 && (
-                                    <span className="absolute top-1 left-1 bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground uppercase">
-                                        Principale
+                                    <span className="absolute start-1 top-1 bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground uppercase">
+                                        {t('store_products.primary_badge')}
                                     </span>
                                 )}
                                 <button
@@ -437,8 +504,8 @@ export default function ProductEdit({
                                             prev.filter((_, i) => i !== idx),
                                         )
                                     }
-                                    className="absolute top-1 right-1 flex size-5 items-center justify-center bg-destructive text-white"
-                                    title="Supprimer"
+                                    className="absolute end-1 top-1 flex size-5 items-center justify-center bg-destructive text-white"
+                                    title={t('store_product_edit.delete_title')}
                                 >
                                     <X className="size-3" />
                                 </button>
@@ -451,7 +518,7 @@ export default function ProductEdit({
                                         }
                                         className="flex size-5 items-center justify-center bg-background/90 text-foreground disabled:opacity-30"
                                     >
-                                        <ArrowLeft className="size-3" />
+                                        <ArrowLeft className="size-3 rtl:rotate-180" />
                                     </button>
                                     <button
                                         type="button"
@@ -463,7 +530,7 @@ export default function ProductEdit({
                                         }
                                         className="flex size-5 items-center justify-center bg-background/90 text-foreground disabled:opacity-30"
                                     >
-                                        <ArrowRight className="size-3" />
+                                        <ArrowRight className="size-3 rtl:rotate-180" />
                                     </button>
                                 </div>
                             </div>
@@ -479,10 +546,13 @@ export default function ProductEdit({
                                     alt={preview.name}
                                     className="size-full object-cover"
                                 />
-                                <span className="absolute top-1 left-1 bg-foreground px-1 py-0.5 text-[9px] font-bold text-background uppercase">
-                                    Nouveau
+                                <span className="absolute start-1 top-1 bg-foreground px-1 py-0.5 text-[9px] font-bold text-background uppercase">
+                                    {t('store_product_edit.new_badge')}
                                 </span>
-                                <span className="absolute right-1 bottom-1 bg-black/75 px-1 py-0.5 text-[9px] text-white tabular-nums">
+                                <span
+                                    dir="ltr"
+                                    className="absolute end-1 bottom-1 bg-black/75 px-1 py-0.5 text-[9px] text-white tabular-nums"
+                                >
                                     {preview.size}
                                 </span>
                                 <button
@@ -492,7 +562,7 @@ export default function ProductEdit({
                                             prev.filter((_, i) => i !== idx),
                                         )
                                     }
-                                    className="absolute top-1 right-1 flex size-5 items-center justify-center bg-destructive text-white"
+                                    className="absolute end-1 top-1 flex size-5 items-center justify-center bg-destructive text-white"
                                 >
                                     <X className="size-3" />
                                 </button>
@@ -506,7 +576,9 @@ export default function ProductEdit({
                             >
                                 <ImagePlus className="size-5 text-primary" />
                                 <span className="text-[11px] font-medium">
-                                    {compressing ? 'Compression…' : 'Ajouter'}
+                                    {compressing
+                                        ? t('store_products.compressing')
+                                        : t('store_products.add_photo')}
                                 </span>
                                 <span className="text-[10px] text-muted-foreground tabular-nums">
                                     {totalMediaCount} / 6
@@ -531,7 +603,7 @@ export default function ProductEdit({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <Label>Description</Label>
+                    <Label>{t('store_products.description_label')}</Label>
                     <Textarea
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
@@ -547,10 +619,9 @@ export default function ProductEdit({
                     />
                     <Star className="size-4 shrink-0 text-primary" />
                     <span>
-                        <strong>Mettre en avant dans le carrousel</strong>{' '}
+                        <strong>{t('store_products.promote_strong')}</strong>{' '}
                         <span className="text-xs text-muted-foreground">
-                            (affiché en vedette en haut de votre vitrine
-                            publique)
+                            {t('store_products.promote_hint')}
                         </span>
                     </span>
                 </label>
@@ -561,7 +632,7 @@ export default function ProductEdit({
                         disabled={submitting || compressing}
                         className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                     >
-                        Enregistrer les modifications
+                        {t('store_product_edit.save_btn')}
                     </Button>
                 </div>
             </form>
@@ -570,19 +641,29 @@ export default function ProductEdit({
             <div className="border border-border bg-card">
                 <div className="border-b border-border px-5 py-3">
                     <h2 className="text-sm font-bold">
-                        Historique des visites de ce bijou ({views.length})
+                        {t('store_product_edit.views_history_title', {
+                            count: views.length,
+                        })}
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                        Consultations publiques enregistrées pour ce produit.
+                        {t('store_product_edit.views_history_sub')}
                     </p>
                 </div>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Visiteur (ID)</TableHead>
-                            <TableHead>IP</TableHead>
-                            <TableHead>Appareil / Navigateur</TableHead>
+                            <TableHead>
+                                {t('store_product_edit.col_date')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_product_edit.col_visitor')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_product_edit.col_ip')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_product_edit.col_device')}
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -592,7 +673,7 @@ export default function ProductEdit({
                                     colSpan={4}
                                     className="py-8 text-center text-muted-foreground"
                                 >
-                                    Aucune visite enregistrée pour ce bijou.
+                                    {t('store_product_edit.empty_views')}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -601,12 +682,20 @@ export default function ProductEdit({
                                     <TableCell className="text-xs text-muted-foreground tabular-nums">
                                         {new Date(
                                             view.viewed_at,
-                                        ).toLocaleString('fr-FR')}
+                                        ).toLocaleString(
+                                            locale === 'ar' ? 'ar-DZ' : 'fr-FR',
+                                        )}
                                     </TableCell>
-                                    <TableCell className="font-mono text-xs text-muted-foreground">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="font-mono text-xs text-muted-foreground"
+                                    >
                                         #{view.visitor_ref}
                                     </TableCell>
-                                    <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="font-mono text-xs text-muted-foreground tabular-nums"
+                                    >
                                         {view.ip_address ?? '-'}
                                     </TableCell>
                                     <TableCell className="max-w-xs truncate text-xs text-muted-foreground">

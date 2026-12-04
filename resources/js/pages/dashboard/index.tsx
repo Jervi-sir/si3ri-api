@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/use-translation';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { formatUsd } from '@/lib/gold-math';
 import { WILAYAS } from '@/lib/wilayas';
@@ -34,6 +35,7 @@ export default function DashboardIndex({
     stores: StoreRow[];
     latest_spot: { price_usd_per_ounce: string; quoted_at: string } | null;
 }) {
+    const { t } = useTranslation();
     const [showCreate, setShowCreate] = useState(stores.length === 0);
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
@@ -55,15 +57,18 @@ export default function DashboardIndex({
     }
 
     return (
-        <JewelerLayout title="Mes bijouteries">
-            <Head title="Espace Bijoutier - Si3ri" />
+        <JewelerLayout title={t('dashboard_index.layout_title')}>
+            <Head title={t('dashboard_index.head_title')} />
 
             <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border border-border bg-card p-5">
                 <div>
                     <div className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        Cours spot international XAU/USD
+                        {t('dashboard_index.spot_label')}
                     </div>
-                    <div className="mt-1 text-2xl font-bold tabular-nums">
+                    <div
+                        dir="ltr"
+                        className="mt-1 w-fit text-2xl font-bold tabular-nums"
+                    >
                         {latest_spot
                             ? `${formatUsd(latest_spot.price_usd_per_ounce)} / oz`
                             : '-'}
@@ -74,7 +79,7 @@ export default function DashboardIndex({
                     className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                 >
                     <Plus data-icon="inline-start" />
-                    Nouvelle bijouterie
+                    {t('dashboard_index.new_store_btn')}
                 </Button>
             </div>
 
@@ -84,12 +89,12 @@ export default function DashboardIndex({
                     className="mb-8 flex flex-col gap-4 border border-border bg-card p-6"
                 >
                     <h2 className="text-base font-bold">
-                        Créer une nouvelle bijouterie
+                        {t('dashboard_index.create_heading')}
                     </h2>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor="store_name">
-                                Nom de la bijouterie *
+                                {t('dashboard_index.store_name_label')}
                             </Label>
                             <Input
                                 id="store_name"
@@ -97,7 +102,9 @@ export default function DashboardIndex({
                                 onChange={(e) =>
                                     setData('name', e.target.value)
                                 }
-                                placeholder="Ex : Maison Benali Joaillerie"
+                                placeholder={t(
+                                    'dashboard_index.store_name_placeholder',
+                                )}
                                 className="rounded-none"
                                 required
                             />
@@ -108,7 +115,9 @@ export default function DashboardIndex({
                             )}
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="wilaya_code">Wilaya *</Label>
+                            <Label htmlFor="wilaya_code">
+                                {t('dashboard_index.wilaya_label')}
+                            </Label>
                             <select
                                 id="wilaya_code"
                                 value={data.wilaya_code}
@@ -125,9 +134,12 @@ export default function DashboardIndex({
                             </select>
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="phone">Téléphone</Label>
+                            <Label htmlFor="phone">
+                                {t('dashboard_index.phone_label')}
+                            </Label>
                             <Input
                                 id="phone"
+                                dir="ltr"
                                 value={data.phone}
                                 onChange={(e) =>
                                     setData('phone', e.target.value)
@@ -137,27 +149,35 @@ export default function DashboardIndex({
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="address">Adresse</Label>
+                            <Label htmlFor="address">
+                                {t('dashboard_index.address_label')}
+                            </Label>
                             <Input
                                 id="address"
                                 value={data.address}
                                 onChange={(e) =>
                                     setData('address', e.target.value)
                                 }
-                                placeholder="Rue, quartier…"
+                                placeholder={t(
+                                    'dashboard_index.address_placeholder',
+                                )}
                                 className="rounded-none"
                             />
                         </div>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="description">Présentation</Label>
+                        <Label htmlFor="description">
+                            {t('dashboard_index.description_label')}
+                        </Label>
                         <Textarea
                             id="description"
                             value={data.description}
                             onChange={(e) =>
                                 setData('description', e.target.value)
                             }
-                            placeholder="Décrivez vos spécialités (or 18k italien, algérien, parures…)"
+                            placeholder={t(
+                                'dashboard_index.description_placeholder',
+                            )}
                         />
                     </div>
                     <div className="flex justify-end gap-2">
@@ -167,14 +187,14 @@ export default function DashboardIndex({
                             onClick={() => setShowCreate(false)}
                             className="rounded-none"
                         >
-                            Annuler
+                            {t('dashboard_index.cancel_btn')}
                         </Button>
                         <Button
                             type="submit"
                             disabled={processing}
                             className="rounded-none"
                         >
-                            Créer la bijouterie
+                            {t('dashboard_index.create_submit_btn')}
                         </Button>
                     </div>
                 </form>
@@ -184,11 +204,10 @@ export default function DashboardIndex({
                 <div className="border border-border bg-card p-12 text-center">
                     <StoreIcon className="mx-auto size-10 text-muted-foreground/40" />
                     <h3 className="mt-3 text-base font-semibold">
-                        Aucune bijouterie enregistrée
+                        {t('dashboard_index.empty_title')}
                     </h3>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Créez votre première bijouterie ci-dessus pour publier
-                        vos tarifs et votre catalogue.
+                        {t('dashboard_index.empty_body')}
                     </p>
                 </div>
             ) : (
@@ -225,7 +244,9 @@ export default function DashboardIndex({
                                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
                                     <div>
                                         <span className="text-muted-foreground">
-                                            Tarifs or
+                                            {t(
+                                                'dashboard_index.gold_prices_label',
+                                            )}
                                         </span>
                                         <div className="mt-0.5 text-base font-bold tabular-nums">
                                             {store.gold_prices_count}
@@ -233,7 +254,9 @@ export default function DashboardIndex({
                                     </div>
                                     <div>
                                         <span className="text-muted-foreground">
-                                            Bijoux
+                                            {t(
+                                                'dashboard_index.products_label',
+                                            )}
                                         </span>
                                         <div className="mt-0.5 text-base font-bold tabular-nums">
                                             {store.products_count}
@@ -245,8 +268,17 @@ export default function DashboardIndex({
                             <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
                                 <span className="text-xs text-muted-foreground">
                                     {store.active_subscription
-                                        ? `Abonnement : ${store.active_subscription.plan_name}`
-                                        : 'Aucun abonnement actif'}
+                                        ? t(
+                                              'dashboard_index.subscription_active',
+                                              {
+                                                  plan:
+                                                      store.active_subscription
+                                                          .plan_name ?? '-',
+                                              },
+                                          )
+                                        : t(
+                                              'dashboard_index.subscription_none',
+                                          )}
                                 </span>
                                 <Button
                                     size="sm"
@@ -256,8 +288,11 @@ export default function DashboardIndex({
                                     <Link
                                         href={`/dashboard/stores/${store.id}`}
                                     >
-                                        Gérer
-                                        <ArrowRight data-icon="inline-end" />
+                                        {t('dashboard_index.manage_btn')}
+                                        <ArrowRight
+                                            data-icon="inline-end"
+                                            className="rtl:rotate-180"
+                                        />
                                     </Link>
                                 </Button>
                             </div>

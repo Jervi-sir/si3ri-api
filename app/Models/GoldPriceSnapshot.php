@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -21,7 +22,31 @@ class GoldPriceSnapshot extends Model
     /** @use HasFactory<GoldPriceSnapshotFactory> */
     use HasFactory;
 
+    public const string MARKET_CACHE_VERSION_KEY = 'gold_market_cache_version';
+
     public $timestamps = false;
+
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            self::bumpMarketCache();
+        });
+
+        static::deleted(function (): void {
+            self::bumpMarketCache();
+        });
+    }
+
+    public static function marketCacheVersion(): int
+    {
+        return (int) Cache::get(self::MARKET_CACHE_VERSION_KEY, 1);
+    }
+
+    public static function bumpMarketCache(): void
+    {
+        $next = self::marketCacheVersion() + 1;
+        Cache::forever(self::MARKET_CACHE_VERSION_KEY, $next);
+    }
 
     protected function casts(): array
     {

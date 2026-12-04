@@ -19,6 +19,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout';
 import {
     formatDzd,
@@ -77,9 +79,29 @@ export default function Home({
     featured_products,
     stats,
 }: HomeProps) {
+    const { t } = useTranslation();
+
+    const originLabel = (origin: string): string => {
+        if (
+            origin === 'algerian' ||
+            origin === 'italian' ||
+            origin === 'turkish' ||
+            origin === 'imported'
+        ) {
+            return t(`gold.origin_${origin}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[origin] ?? origin;
+    };
+
+    const purityLabel = (purity: GoldPurity): string => {
+        return (
+            t(`gold.karat_${purity}` as TranslationKey) || PURITY_LABELS[purity]
+        );
+    };
+
     return (
         <PublicLayout>
-            <Head title="Si3ri - Cours de l'or en Algérie & Comparateur de Bijoutiers" />
+            <Head title={t('home.meta_title')} />
 
             {/* Editorial Marketing Hero */}
             <section className="border-b border-border bg-card">
@@ -87,19 +109,15 @@ export default function Home({
                     <div className="flex flex-col justify-center gap-6 lg:col-span-7">
                         <div className="inline-flex w-fit items-center gap-2 border border-border bg-background px-3 py-1 text-xs font-medium tracking-wider uppercase">
                             <span className="size-1.5 bg-primary" />
-                            Marché de l&apos;or en Algérie
+                            {t('home.hero_badge')}
                         </div>
 
                         <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                            Le cours exact de l&apos;or et les tarifs des
-                            bijoutiers algériens, en temps réel.
+                            {t('home.hero_title')}
                         </h1>
 
                         <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                            Suivez le cours international XAU/USD au gramme par
-                            carat, comparez les prix d&apos;achat et de vente en
-                            DZD par wilaya et découvrez des bijoux certifiés
-                            chez des bijoutiers vérifiés.
+                            {t('home.hero_subtitle')}
                         </p>
 
                         <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -109,8 +127,11 @@ export default function Home({
                                 className="rounded-none bg-foreground px-6 text-background hover:bg-foreground/90"
                             >
                                 <Link href="/gold/prices">
-                                    Comparer les prix en Algérie
-                                    <ArrowRight data-icon="inline-end" />
+                                    {t('home.cta_compare')}
+                                    <ArrowRight
+                                        data-icon="inline-end"
+                                        className="rtl:rotate-180"
+                                    />
                                 </Link>
                             </Button>
                             <Button
@@ -121,7 +142,7 @@ export default function Home({
                             >
                                 <Link href="/gold/calculator">
                                     <Calculator data-icon="inline-start" />
-                                    Calculer la valeur
+                                    {t('home.cta_calculate')}
                                 </Link>
                             </Button>
                         </div>
@@ -132,7 +153,7 @@ export default function Home({
                                     58
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                    Wilayas couvertes
+                                    {t('home.stat_wilayas')}
                                 </div>
                             </div>
                             <div>
@@ -140,7 +161,7 @@ export default function Home({
                                     {stats.stores_count}
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                    Bijoutiers vérifiés
+                                    {t('home.stat_stores')}
                                 </div>
                             </div>
                             <div>
@@ -148,7 +169,7 @@ export default function Home({
                                     {stats.products_count}
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                    Bijoux publiés
+                                    {t('home.stat_products')}
                                 </div>
                             </div>
                         </div>
@@ -160,7 +181,7 @@ export default function Home({
                             <CardHeader className="border-b border-border pb-4">
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                        Cours Spot International
+                                        {t('home.spot_label')}
                                     </span>
                                     <Badge
                                         variant="outline"
@@ -170,11 +191,15 @@ export default function Home({
                                     </Badge>
                                 </div>
                                 <CardTitle className="mt-2 text-3xl font-bold tabular-nums sm:text-4xl">
-                                    {market
-                                        ? formatUsd(market.price_usd_per_ounce)
-                                        : '-'}
-                                    <span className="ml-2 text-sm font-normal text-muted-foreground">
-                                        / once troy
+                                    <span dir="ltr">
+                                        {market
+                                            ? formatUsd(
+                                                  market.price_usd_per_ounce,
+                                              )
+                                            : '-'}
+                                    </span>
+                                    <span className="ms-2 text-sm font-normal text-muted-foreground">
+                                        {t('home.per_troy_ounce')}
                                     </span>
                                 </CardTitle>
                             </CardHeader>
@@ -193,9 +218,12 @@ export default function Home({
                                             className="flex items-center justify-between px-6 py-3 text-sm"
                                         >
                                             <span className="font-medium">
-                                                {PURITY_LABELS[purity]}
+                                                {purityLabel(purity)}
                                             </span>
-                                            <span className="font-semibold tabular-nums">
+                                            <span
+                                                dir="ltr"
+                                                className="font-semibold tabular-nums"
+                                            >
                                                 {market?.usd_per_gram?.[purity]
                                                     ? `${formatUsd(market.usd_per_gram[purity], 2)} / g`
                                                     : '-'}
@@ -208,14 +236,14 @@ export default function Home({
                                         href="/gold"
                                         className="text-xs font-semibold tracking-wider text-primary uppercase hover:underline"
                                     >
-                                        Tous les carats (24k–9k)
+                                        {t('home.all_karats')}
                                     </Link>
                                     <Link
                                         href="/gold/history"
                                         className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                                     >
                                         <LineChart className="size-3.5" />
-                                        Historique
+                                        {t('home.history')}
                                     </Link>
                                 </div>
                             </CardContent>
@@ -229,16 +257,19 @@ export default function Home({
                 <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                            Comparateur local DZD
+                            {t('home.comparator_eyebrow')}
                         </span>
                         <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                            Meilleurs tarifs vente publiés en Algérie
+                            {t('home.comparator_title')}
                         </h2>
                     </div>
                     <Button variant="outline" asChild className="rounded-none">
                         <Link href="/gold/prices">
-                            Voir tout le comparateur
-                            <ArrowRight data-icon="inline-end" />
+                            {t('home.comparator_cta')}
+                            <ArrowRight
+                                data-icon="inline-end"
+                                className="rtl:rotate-180"
+                            />
                         </Link>
                     </Button>
                 </div>
@@ -247,12 +278,12 @@ export default function Home({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Bijouterie</TableHead>
-                                <TableHead>Wilaya</TableHead>
-                                <TableHead>Carat</TableHead>
-                                <TableHead>Origine</TableHead>
-                                <TableHead className="text-right">
-                                    Prix / gramme
+                                <TableHead>{t('home.col_store')}</TableHead>
+                                <TableHead>{t('home.col_wilaya')}</TableHead>
+                                <TableHead>{t('home.col_karat')}</TableHead>
+                                <TableHead>{t('home.col_origin')}</TableHead>
+                                <TableHead className="text-end">
+                                    {t('home.col_price_gram')}
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -263,7 +294,7 @@ export default function Home({
                                         colSpan={5}
                                         className="py-10 text-center text-muted-foreground"
                                     >
-                                        Aucun tarif publié pour le moment.
+                                        {t('home.no_prices')}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -294,10 +325,12 @@ export default function Home({
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
-                                            {ORIGIN_LABELS[row.origin] ??
-                                                row.origin}
+                                            {originLabel(row.origin)}
                                         </TableCell>
-                                        <TableCell className="text-right font-bold tabular-nums">
+                                        <TableCell
+                                            dir="ltr"
+                                            className="text-end font-bold tabular-nums"
+                                        >
                                             {formatDzd(row.current_price_dzd)}
                                         </TableCell>
                                     </TableRow>
@@ -314,10 +347,10 @@ export default function Home({
                     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                         <div>
                             <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                                Marketplace Joaillerie
+                                {t('home.marketplace_eyebrow')}
                             </span>
                             <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                                Sélection de bijoux disponibles
+                                {t('home.marketplace_title')}
                             </h2>
                         </div>
                         <Button
@@ -326,16 +359,18 @@ export default function Home({
                             className="rounded-none"
                         >
                             <Link href="/marketplace">
-                                Explorer le catalogue
-                                <ArrowRight data-icon="inline-end" />
+                                {t('home.marketplace_cta')}
+                                <ArrowRight
+                                    data-icon="inline-end"
+                                    className="rtl:rotate-180"
+                                />
                             </Link>
                         </Button>
                     </div>
 
                     {featured_products.length === 0 ? (
                         <div className="border border-border bg-background p-12 text-center text-sm text-muted-foreground">
-                            Les premiers bijoux de nos partenaires arrivent
-                            bientôt.
+                            {t('home.no_products')}
                         </div>
                     ) : (
                         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -361,7 +396,9 @@ export default function Home({
                                             <div className="flex items-center justify-between text-xs text-muted-foreground">
                                                 <span>
                                                     {product.category_name ??
-                                                        'Joaillerie'}
+                                                        t(
+                                                            'home.default_category',
+                                                        )}
                                                 </span>
                                                 <span className="uppercase">
                                                     {product.purity ?? ''}
@@ -376,13 +413,19 @@ export default function Home({
                                             </p>
                                         </div>
                                         <div className="flex items-baseline justify-between border-t border-border pt-3">
-                                            <span className="text-base font-bold tabular-nums">
+                                            <span
+                                                dir="ltr"
+                                                className="text-base font-bold tabular-nums"
+                                            >
                                                 {formatDzd(
                                                     product.computed_price_dzd,
                                                 )}
                                             </span>
                                             {product.weight_grams && (
-                                                <span className="text-xs text-muted-foreground tabular-nums">
+                                                <span
+                                                    dir="ltr"
+                                                    className="text-xs text-muted-foreground tabular-nums"
+                                                >
                                                     {Number(
                                                         product.weight_grams,
                                                     ).toFixed(2)}{' '}
@@ -403,24 +446,23 @@ export default function Home({
                 <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:px-8">
                     <div className="max-w-2xl">
                         <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                            Pour les professionnels de la bijouterie
+                            {t('home.jeweler_eyebrow')}
                         </span>
                         <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                            Automatisez vos tarifs d&apos;or et publiez votre
-                            vitrine sur Si3ri.
+                            {t('home.jeweler_title')}
                         </h2>
                         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#FAF9F6]/80">
                             <span className="inline-flex items-center gap-1.5">
                                 <CheckCircle2 className="size-4 text-primary" />
-                                Taux USD/DZD 100% confidentiel
+                                {t('home.jeweler_feature_1')}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <CheckCircle2 className="size-4 text-primary" />
-                                Recalcul automatique XAU/USD
+                                {t('home.jeweler_feature_2')}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <CheckCircle2 className="size-4 text-primary" />
-                                Paiement CIB &amp; Edahabiya (SofizPay)
+                                {t('home.jeweler_feature_3')}
                             </span>
                         </div>
                     </div>
@@ -430,7 +472,9 @@ export default function Home({
                             asChild
                             className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                         >
-                            <Link href="/register">Créer mon compte</Link>
+                            <Link href="/register">
+                                {t('home.jeweler_cta_register')}
+                            </Link>
                         </Button>
                         <Button
                             size="lg"
@@ -438,7 +482,9 @@ export default function Home({
                             asChild
                             className="rounded-none border-[#FAF9F6]/30 bg-transparent text-[#FAF9F6] hover:bg-[#FAF9F6]/10 hover:text-[#FAF9F6]"
                         >
-                            <Link href="/pricing">Voir les abonnements</Link>
+                            <Link href="/pricing">
+                                {t('home.jeweler_cta_pricing')}
+                            </Link>
                         </Button>
                     </div>
                 </div>

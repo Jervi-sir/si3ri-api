@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
 import PublicLayout from '@/layouts/PublicLayout';
 import { formatDzd } from '@/lib/gold-math';
 
@@ -14,23 +15,22 @@ interface Plan {
 }
 
 export default function Pricing({ plans }: { plans: Plan[] }) {
+    const { t } = useTranslation();
+
     return (
         <PublicLayout>
-            <Head title="Tarifs & Abonnements Bijoutiers - Si3ri" />
+            <Head title={t('pricing.head_title')} />
 
             <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
                 <div className="mb-12 max-w-2xl">
                     <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                        Abonnements Bijoutiers
+                        {t('pricing.eyebrow')}
                     </span>
                     <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                        Des formules simples, réglables par carte CIB ou
-                        Edahabiya.
+                        {t('pricing.title')}
                     </h1>
                     <p className="mt-3 text-sm text-muted-foreground">
-                        Publiez vos tarifs d&apos;or en direct, automatisez vos
-                        calculs selon votre taux USD/DZD privé et exposez votre
-                        catalogue sur la marketplace Si3ri.
+                        {t('pricing.subtitle')}
                     </p>
                 </div>
 
@@ -48,13 +48,18 @@ export default function Pricing({ plans }: { plans: Plan[] }) {
                                 <h2 className="text-lg font-bold">
                                     {plan.name}
                                 </h2>
-                                <div className="mt-4 text-3xl font-bold tabular-nums">
+                                <div
+                                    dir="ltr"
+                                    className="mt-4 w-fit text-3xl font-bold tabular-nums"
+                                >
                                     {formatDzd(plan.price_dzd)}
                                 </div>
                                 <div
                                     className={`mt-1 text-xs ${idx === 1 ? 'text-background/70' : 'text-muted-foreground'}`}
                                 >
-                                    Pour {plan.duration_days} jours
+                                    {t('pricing.duration_days', {
+                                        days: plan.duration_days,
+                                    })}
                                 </div>
 
                                 <ul className="mt-6 flex flex-col gap-3 border-t border-current/15 pt-6 text-sm">
@@ -79,7 +84,7 @@ export default function Pricing({ plans }: { plans: Plan[] }) {
                                 }`}
                             >
                                 <Link href="/register">
-                                    Choisir cette formule
+                                    {t('pricing.choose_plan')}
                                 </Link>
                             </Button>
                         </div>

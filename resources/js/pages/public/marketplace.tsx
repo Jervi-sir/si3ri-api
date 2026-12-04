@@ -29,6 +29,8 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout';
 import {
     formatDzd,
@@ -112,6 +114,20 @@ export default function Marketplace({
         q: string;
     };
 }) {
+    const { t, isRtl } = useTranslation();
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
     const basePath = active_store
         ? `/stores/${active_store.slug}/products`
         : '/marketplace';
@@ -146,9 +162,7 @@ export default function Marketplace({
     function locateNearestStores() {
         setShowNearestStores(true);
         if (!navigator.geolocation) {
-            setLocationError(
-                'La géolocalisation n’est pas supportée par votre navigateur.',
-            );
+            setLocationError(t('marketplace.geo_unsupported'));
             return;
         }
         setLocating(true);
@@ -162,9 +176,7 @@ export default function Marketplace({
                 setLocating(false);
             },
             () => {
-                setLocationError(
-                    'Impossible d’accéder à votre position. Sélectionnez une wilaya pour filtrer.',
-                );
+                setLocationError(t('marketplace.geo_error'));
                 setLocating(false);
             },
             { enableHighAccuracy: false, timeout: 8000 },
@@ -341,7 +353,7 @@ export default function Marketplace({
             {/* Categories */}
             <div>
                 <h3 className="mb-2.5 text-xs font-bold tracking-wider uppercase">
-                    Catégories
+                    {t('marketplace.categories_title')}
                 </h3>
                 <ul className="flex flex-col gap-1">
                     <li>
@@ -351,13 +363,13 @@ export default function Marketplace({
                                 setCategory('');
                                 navigateWithFilters({ category: '' });
                             }}
-                            className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors ${
+                            className={`w-full px-2.5 py-1.5 text-start text-xs transition-colors ${
                                 category === ''
                                     ? 'bg-primary font-semibold text-primary-foreground'
                                     : 'text-foreground/80 hover:bg-secondary'
                             }`}
                         >
-                            Toutes les catégories
+                            {t('marketplace.all_categories')}
                         </button>
                     </li>
                     {categories.map((c) => (
@@ -368,7 +380,7 @@ export default function Marketplace({
                                     setCategory(c.slug);
                                     navigateWithFilters({ category: c.slug });
                                 }}
-                                className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors ${
+                                className={`w-full px-2.5 py-1.5 text-start text-xs transition-colors ${
                                     category === c.slug
                                         ? 'bg-primary font-semibold text-primary-foreground'
                                         : 'text-foreground/80 hover:bg-secondary'
@@ -384,7 +396,7 @@ export default function Marketplace({
             {/* Purity / Karat */}
             <div className="border-t border-border pt-5">
                 <h3 className="mb-2.5 text-xs font-bold tracking-wider uppercase">
-                    Carat / Pureté
+                    {t('marketplace.purity_title')}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
                     <button
@@ -399,7 +411,7 @@ export default function Marketplace({
                                 : 'border-border bg-card hover:border-foreground'
                         }`}
                     >
-                        Tous
+                        {t('marketplace.all')}
                     </button>
                     {PURITIES.map((p) => (
                         <button
@@ -425,7 +437,7 @@ export default function Marketplace({
             {/* Origin */}
             <div className="border-t border-border pt-5">
                 <h3 className="mb-2.5 text-xs font-bold tracking-wider uppercase">
-                    Origine de l&apos;or
+                    {t('marketplace.origin_title')}
                 </h3>
                 <div className="flex flex-col gap-1">
                     <button
@@ -434,13 +446,13 @@ export default function Marketplace({
                             setOrigin('');
                             navigateWithFilters({ origin: '' });
                         }}
-                        className={`px-2.5 py-1.5 text-left text-xs transition-colors ${
+                        className={`px-2.5 py-1.5 text-start text-xs transition-colors ${
                             origin === ''
                                 ? 'bg-secondary font-semibold text-foreground'
                                 : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
                         }`}
                     >
-                        Toutes les origines
+                        {t('marketplace.all_origins')}
                     </button>
                     {ORIGINS.map((o) => (
                         <button
@@ -451,13 +463,13 @@ export default function Marketplace({
                                 setOrigin(next);
                                 navigateWithFilters({ origin: next });
                             }}
-                            className={`px-2.5 py-1.5 text-left text-xs transition-colors ${
+                            className={`px-2.5 py-1.5 text-start text-xs transition-colors ${
                                 origin === o
                                     ? 'bg-primary font-semibold text-primary-foreground'
                                     : 'text-foreground/80 hover:bg-secondary'
                             }`}
                         >
-                            {ORIGIN_LABELS[o]}
+                            {originLabel(o)}
                         </button>
                     ))}
                 </div>
@@ -467,7 +479,7 @@ export default function Marketplace({
             {!active_store && (
                 <div className="border-t border-border pt-5">
                     <h3 className="mb-2.5 text-xs font-bold tracking-wider uppercase">
-                        Wilaya du bijoutier
+                        {t('marketplace.wilaya_title')}
                     </h3>
                     <select
                         value={wilaya}
@@ -479,7 +491,7 @@ export default function Marketplace({
                         }}
                         className="h-9 w-full border border-input bg-card px-2.5 text-xs"
                     >
-                        <option value="">Toutes les wilayas</option>
+                        <option value="">{t('marketplace.all_wilayas')}</option>
                         {WILAYAS.map((w) => (
                             <option key={w.code} value={w.code}>
                                 {w.code} - {w.name}
@@ -492,13 +504,14 @@ export default function Marketplace({
             {/* Price Range */}
             <div className="border-t border-border pt-5">
                 <h3 className="mb-2.5 text-xs font-bold tracking-wider uppercase">
-                    Budget (DZD)
+                    {t('marketplace.budget_title')}
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
                     <Input
                         type="number"
                         min={0}
-                        placeholder="Min"
+                        dir="ltr"
+                        placeholder={t('marketplace.min_placeholder')}
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
                         className="h-8 rounded-none text-xs tabular-nums"
@@ -506,7 +519,8 @@ export default function Marketplace({
                     <Input
                         type="number"
                         min={0}
-                        placeholder="Max"
+                        dir="ltr"
+                        placeholder={t('marketplace.max_placeholder')}
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
                         className="h-8 rounded-none text-xs tabular-nums"
@@ -517,24 +531,30 @@ export default function Marketplace({
             {/* Pricing mode */}
             <div className="border-t border-border pt-5">
                 <h3 className="mb-2.5 text-xs font-bold tracking-wider uppercase">
-                    Tarification
+                    {t('marketplace.pricing_mode_title')}
                 </h3>
                 <div className="flex flex-col gap-1">
                     {(
                         [
-                            { value: 'all', label: 'Tous les modes' },
+                            {
+                                value: 'all',
+                                label: t('marketplace.pricing_mode_all'),
+                            },
                             {
                                 value: 'weight_based',
-                                label: 'Indexé au cours du jour',
+                                label: t('marketplace.pricing_mode_weight'),
                             },
-                            { value: 'fixed', label: 'Prix fixe' },
+                            {
+                                value: 'fixed',
+                                label: t('marketplace.pricing_mode_fixed'),
+                            },
                         ] as const
                     ).map((opt) => (
                         <button
                             key={opt.value}
                             type="button"
                             onClick={() => setPricingModeFilter(opt.value)}
-                            className={`px-2.5 py-1.5 text-left text-xs transition-colors ${
+                            className={`px-2.5 py-1.5 text-start text-xs transition-colors ${
                                 pricingModeFilter === opt.value
                                     ? 'bg-secondary font-semibold text-foreground'
                                     : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
@@ -554,7 +574,7 @@ export default function Marketplace({
                     onClick={resetAllFilters}
                     className="w-full rounded-none"
                 >
-                    Réinitialiser les filtres
+                    {t('marketplace.reset_filters')}
                 </Button>
             )}
         </div>
@@ -565,8 +585,10 @@ export default function Marketplace({
             <Head
                 title={
                     active_store
-                        ? `Catalogue ${active_store.name} — Si3ri`
-                        : 'Marketplace Bijoux en Algérie - Si3ri'
+                        ? t('marketplace.head_title_store', {
+                              store: active_store.name,
+                          })
+                        : t('marketplace.head_title')
                 }
             />
 
@@ -577,13 +599,17 @@ export default function Marketplace({
                         <div>
                             <span className="text-[11px] font-semibold tracking-widest text-primary uppercase">
                                 {active_store
-                                    ? `Boutique vérifiée · ${active_store.wilaya_code} - ${active_store.wilaya_name}`
-                                    : 'Marketplace Joaillerie Algérie'}
+                                    ? t('marketplace.store_eyebrow', {
+                                          wilaya: `${active_store.wilaya_code} - ${active_store.wilaya_name ?? ''}`,
+                                      })
+                                    : t('marketplace.marketplace_eyebrow')}
                             </span>
                             <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                                 {active_store
-                                    ? `Catalogue complet — ${active_store.name}`
-                                    : 'Bijoux authentiques de bijoutiers vérifiés'}
+                                    ? t('marketplace.store_heading', {
+                                          store: active_store.name,
+                                      })
+                                    : t('marketplace.marketplace_heading')}
                             </h1>
                         </div>
                         {active_store ? (
@@ -592,14 +618,14 @@ export default function Marketplace({
                                     href={`/stores/${active_store.slug}`}
                                     className="inline-flex items-center gap-1.5 border border-primary/60 px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                                 >
-                                    <ArrowLeft className="size-3.5" />
-                                    Retour à la vitrine
+                                    <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                                    {t('marketplace.back_to_store')}
                                 </Link>
                                 <Link
                                     href="/marketplace"
                                     className="inline-flex items-center gap-1.5 border border-[#3F3F46] px-3.5 py-2 text-xs font-semibold text-[#FAF9F6]/80 transition-colors hover:border-primary hover:text-primary"
                                 >
-                                    Tout le marketplace
+                                    {t('marketplace.all_marketplace')}
                                 </Link>
                             </div>
                         ) : (
@@ -616,8 +642,8 @@ export default function Marketplace({
                             >
                                 <MapPin className="size-3.5" />
                                 {showNearestStores
-                                    ? 'Masquer la carte des bijoutiers'
-                                    : 'Trouver le bijoutier le plus proche'}
+                                    ? t('marketplace.hide_map')
+                                    : t('marketplace.find_nearest')}
                             </button>
                         )}
                     </div>
@@ -635,10 +661,12 @@ export default function Marketplace({
                                     category: e.target.value,
                                 });
                             }}
-                            aria-label="Catégorie"
-                            className="h-11 border-b border-border bg-secondary/70 px-3 text-xs font-semibold text-foreground sm:w-44 sm:border-r sm:border-b-0"
+                            aria-label={t('marketplace.category_aria')}
+                            className="h-11 border-b border-border bg-secondary/70 px-3 text-xs font-semibold text-foreground sm:w-44 sm:border-e sm:border-b-0"
                         >
-                            <option value="">Toutes catégories</option>
+                            <option value="">
+                                {t('marketplace.all_categories_short')}
+                            </option>
                             {categories.map((c) => (
                                 <option key={c.id} value={c.slug}>
                                     {c.name_fr}
@@ -649,7 +677,9 @@ export default function Marketplace({
                         <div className="relative flex-1">
                             <input
                                 type="text"
-                                placeholder="Rechercher une bague 18k, collier italien, bracelet, parure…"
+                                placeholder={t(
+                                    'marketplace.search_placeholder',
+                                )}
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                                 className="h-11 w-full bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
@@ -661,7 +691,7 @@ export default function Marketplace({
                             className="h-11 rounded-none bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-[#A68538]"
                         >
                             <Search data-icon="inline-start" />
-                            Rechercher
+                            {t('marketplace.search_button')}
                         </Button>
                     </form>
 
@@ -679,7 +709,7 @@ export default function Marketplace({
                                     : 'border-[#3F3F46] text-[#FAF9F6]/80 hover:border-primary hover:text-primary'
                             }`}
                         >
-                            Tout le catalogue
+                            {t('marketplace.all_catalog')}
                         </button>
                         {categories.map((c) => (
                             <button
@@ -705,25 +735,31 @@ export default function Marketplace({
             {/* Trust Assurance Strip */}
             <div className="border-b border-border bg-card">
                 <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-border px-4 text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6 lg:px-8">
-                    <div className="flex items-center gap-2.5 py-3 sm:pr-4">
+                    <div className="flex items-center gap-2.5 py-3 sm:pe-4">
                         <ShieldCheck className="size-4 shrink-0 text-primary" />
                         <span>
-                            <strong>Bijoutiers vérifiés</strong> dans toute
-                            l&apos;Algérie
+                            <strong>
+                                {t('marketplace.trust_verified_strong')}
+                            </strong>{' '}
+                            {t('marketplace.trust_verified_rest')}
                         </span>
                     </div>
                     <div className="flex items-center gap-2.5 py-3 sm:px-4">
                         <Sparkles className="size-4 shrink-0 text-primary" />
                         <span>
-                            <strong>Prix transparents</strong> indexés au gramme
-                            du jour
+                            <strong>
+                                {t('marketplace.trust_transparent_strong')}
+                            </strong>{' '}
+                            {t('marketplace.trust_transparent_rest')}
                         </span>
                     </div>
-                    <div className="flex items-center gap-2.5 py-3 sm:pl-4">
+                    <div className="flex items-center gap-2.5 py-3 sm:ps-4">
                         <CheckCircle2 className="size-4 shrink-0 text-[#15803D]" />
                         <span>
-                            <strong>Contact direct boutique</strong> sans
-                            commission cachée
+                            <strong>
+                                {t('marketplace.trust_direct_strong')}
+                            </strong>{' '}
+                            {t('marketplace.trust_direct_rest')}
                         </span>
                     </div>
                 </div>
@@ -738,15 +774,14 @@ export default function Marketplace({
                                 <MapPin className="size-4 shrink-0 text-primary" />
                                 <span>
                                     <strong>
-                                        Vous cherchez une bijouterie près de
-                                        chez vous ?
+                                        {t('marketplace.banner_question')}
                                     </strong>{' '}
                                     <span className="text-muted-foreground">
-                                        Localisez les{' '}
+                                        {t('marketplace.banner_locate_prefix')}{' '}
                                         <span className="tabular-nums">
                                             {stores.length}
                                         </span>{' '}
-                                        bijoutiers vérifiés sur la carte.
+                                        {t('marketplace.banner_locate_suffix')}
                                     </span>
                                 </span>
                             </div>
@@ -761,8 +796,8 @@ export default function Marketplace({
                                 >
                                     <LocateFixed data-icon="inline-start" />
                                     {locating
-                                        ? 'Localisation…'
-                                        : 'Trouver le plus proche'}
+                                        ? t('marketplace.locating')
+                                        : t('marketplace.locate_nearest_btn')}
                                 </Button>
                                 <Button
                                     type="button"
@@ -782,8 +817,8 @@ export default function Marketplace({
                                     }
                                 >
                                     {showNearestStores
-                                        ? 'Fermer la carte'
-                                        : 'Ouvrir la carte'}
+                                        ? t('marketplace.close_map')
+                                        : t('marketplace.open_map')}
                                 </Button>
                             </div>
                         </div>
@@ -796,11 +831,10 @@ export default function Marketplace({
 
                         {showNearestStores && (
                             <div className="mt-4 grid gap-4 border-t border-border pt-4 lg:grid-cols-12">
-                                <div className="flex flex-col gap-2.5 lg:col-span-5 lg:max-h-[440px] lg:overflow-y-auto lg:pr-1">
+                                <div className="flex flex-col gap-2.5 lg:col-span-5 lg:max-h-[440px] lg:overflow-y-auto lg:pe-1">
                                     {storesWithDistance.length === 0 ? (
                                         <div className="border border-border bg-card p-8 text-center text-xs text-muted-foreground">
-                                            Aucun bijoutier vérifié trouvé dans
-                                            cette wilaya.
+                                            {t('marketplace.no_stores_wilaya')}
                                         </div>
                                     ) : (
                                         storesWithDistance.map((store) => {
@@ -861,6 +895,7 @@ export default function Marketplace({
                                                             null && (
                                                             <Badge
                                                                 variant="secondary"
+                                                                dir="ltr"
                                                                 className="shrink-0 rounded-none text-[11px] tabular-nums"
                                                             >
                                                                 {store.distanceKm <
@@ -873,9 +908,24 @@ export default function Marketplace({
 
                                                     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border pt-2 text-xs">
                                                         <span className="text-muted-foreground tabular-nums">
-                                                            {store.starting_price_18k
-                                                                ? `18k : ${formatDzd(store.starting_price_18k)}/g`
-                                                                : `${store.products_count} bijoux`}
+                                                            {store.starting_price_18k ? (
+                                                                <>
+                                                                    18k :{' '}
+                                                                    <span dir="ltr">
+                                                                        {formatDzd(
+                                                                            store.starting_price_18k,
+                                                                        )}
+                                                                        /g
+                                                                    </span>
+                                                                </>
+                                                            ) : (
+                                                                t(
+                                                                    'marketplace.products_count',
+                                                                    {
+                                                                        count: store.products_count,
+                                                                    },
+                                                                )
+                                                            )}
                                                         </span>
                                                         <div className="flex items-center gap-2">
                                                             {store.phone && (
@@ -901,7 +951,9 @@ export default function Marketplace({
                                                                 }
                                                                 className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                                                             >
-                                                                Boutique
+                                                                {t(
+                                                                    'marketplace.store_link',
+                                                                )}
                                                                 <ExternalLink className="size-3" />
                                                             </Link>
                                                         </div>
@@ -912,10 +964,12 @@ export default function Marketplace({
                                     )}
                                     <Link
                                         href="/stores"
-                                        className="mt-1 text-center text-xs font-semibold text-primary hover:underline"
+                                        className="mt-1 inline-flex items-center justify-center gap-1 text-center text-xs font-semibold text-primary hover:underline"
                                     >
-                                        Voir tout l&apos;annuaire des bijoutiers
-                                        →
+                                        {t('marketplace.view_all_directory')}
+                                        <span className="inline-block rtl:rotate-180">
+                                            →
+                                        </span>
                                     </Link>
                                 </div>
 
@@ -942,7 +996,7 @@ export default function Marketplace({
                             <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
                                 <span className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
                                     <SlidersHorizontal className="size-3.5 text-primary" />
-                                    Filtres
+                                    {t('marketplace.filters_title')}
                                 </span>
                                 {hasActiveFilters && (
                                     <button
@@ -950,7 +1004,7 @@ export default function Marketplace({
                                         onClick={resetAllFilters}
                                         className="text-xs text-primary hover:underline"
                                     >
-                                        Effacer
+                                        {t('marketplace.clear_filters')}
                                     </button>
                                 )}
                             </div>
@@ -964,12 +1018,12 @@ export default function Marketplace({
                         onOpenChange={setMobileFiltersOpen}
                     >
                         <SheetContent
-                            side="left"
+                            side={isRtl ? 'right' : 'left'}
                             className="w-80 overflow-y-auto rounded-none p-5"
                         >
-                            <SheetHeader className="mb-4 border-b border-border pb-3 text-left">
+                            <SheetHeader className="mb-4 border-b border-border pb-3 text-start">
                                 <SheetTitle className="text-sm font-bold uppercase">
-                                    Filtrer les bijoux
+                                    {t('marketplace.filter_sheet_title')}
                                 </SheetTitle>
                             </SheetHeader>
                             {filterSidebarContent}
@@ -989,18 +1043,15 @@ export default function Marketplace({
                                     className="rounded-none lg:hidden"
                                 >
                                     <SlidersHorizontal data-icon="inline-start" />
-                                    Filtres
+                                    {t('marketplace.filters_title')}
                                 </Button>
                                 <span className="text-sm text-muted-foreground">
                                     <strong className="text-foreground tabular-nums">
                                         {displayedProducts.length}
                                     </strong>{' '}
-                                    bijou
                                     {displayedProducts.length > 1
-                                        ? 'x'
-                                        : ''}{' '}
-                                    disponible
-                                    {displayedProducts.length > 1 ? 's' : ''}
+                                        ? t('marketplace.available_plural')
+                                        : t('marketplace.available_singular')}
                                 </span>
                             </div>
 
@@ -1014,23 +1065,23 @@ export default function Marketplace({
                                                 e.target.value as SortOption,
                                             )
                                         }
-                                        aria-label="Trier par"
+                                        aria-label={t('marketplace.sort_aria')}
                                         className="h-8 border border-input bg-background px-2.5 text-xs font-medium"
                                     >
                                         <option value="newest">
-                                            Nouveautés
+                                            {t('marketplace.sort_newest')}
                                         </option>
                                         <option value="price_asc">
-                                            Prix : croissant
+                                            {t('marketplace.sort_price_asc')}
                                         </option>
                                         <option value="price_desc">
-                                            Prix : décroissant
+                                            {t('marketplace.sort_price_desc')}
                                         </option>
                                         <option value="weight_asc">
-                                            Poids : croissant
+                                            {t('marketplace.sort_weight_asc')}
                                         </option>
                                         <option value="weight_desc">
-                                            Poids : décroissant
+                                            {t('marketplace.sort_weight_desc')}
                                         </option>
                                     </select>
                                 </div>
@@ -1044,7 +1095,9 @@ export default function Marketplace({
                                                 ? 'bg-primary text-primary-foreground'
                                                 : 'text-muted-foreground hover:text-foreground'
                                         }`}
-                                        aria-label="Vue grille"
+                                        aria-label={t(
+                                            'marketplace.grid_view_aria',
+                                        )}
                                     >
                                         <LayoutGrid className="size-3.5" />
                                     </button>
@@ -1056,7 +1109,9 @@ export default function Marketplace({
                                                 ? 'bg-primary text-primary-foreground'
                                                 : 'text-muted-foreground hover:text-foreground'
                                         }`}
-                                        aria-label="Vue liste"
+                                        aria-label={t(
+                                            'marketplace.list_view_aria',
+                                        )}
                                     >
                                         <List className="size-3.5" />
                                     </button>
@@ -1072,7 +1127,7 @@ export default function Marketplace({
                                         variant="secondary"
                                         className="gap-1.5 rounded-none px-2.5 py-1"
                                     >
-                                        Recherche : &laquo;{q}&raquo;
+                                        {t('marketplace.search_chip', { q })}
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -1127,7 +1182,7 @@ export default function Marketplace({
                                         variant="secondary"
                                         className="gap-1.5 rounded-none px-2.5 py-1"
                                     >
-                                        {ORIGIN_LABELS[origin] ?? origin}
+                                        {originLabel(origin)}
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -1165,8 +1220,10 @@ export default function Marketplace({
                                         variant="secondary"
                                         className="gap-1.5 rounded-none px-2.5 py-1 tabular-nums"
                                     >
-                                        Budget : {minPrice || '0'} –{' '}
-                                        {maxPrice || '∞'} DZD
+                                        {t('marketplace.budget_chip', {
+                                            min: minPrice || '0',
+                                            max: maxPrice || '∞',
+                                        })}
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -1186,11 +1243,10 @@ export default function Marketplace({
                             <div className="border border-border bg-card p-14 text-center">
                                 <Store className="mx-auto size-10 text-muted-foreground/40" />
                                 <p className="mt-3 text-sm font-semibold">
-                                    Aucun bijou ne correspond à vos critères.
+                                    {t('marketplace.empty_title')}
                                 </p>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    Essayez d&apos;élargir votre recherche ou de
-                                    réinitialiser les filtres.
+                                    {t('marketplace.empty_subtitle')}
                                 </p>
                                 {hasActiveFilters && (
                                     <Button
@@ -1200,7 +1256,7 @@ export default function Marketplace({
                                         onClick={resetAllFilters}
                                         className="mt-4 rounded-none"
                                     >
-                                        Réinitialiser les filtres
+                                        {t('marketplace.reset_filters')}
                                     </Button>
                                 )}
                             </div>
@@ -1229,21 +1285,22 @@ export default function Marketplace({
 
                                             {/* Top-Left Carat Badge */}
                                             {product.purity && (
-                                                <span className="absolute top-2.5 left-2.5 bg-[#18181B]/90 px-2 py-0.5 text-[11px] font-bold tracking-wider text-primary uppercase">
+                                                <span className="absolute start-2.5 top-2.5 bg-[#18181B]/90 px-2 py-0.5 text-[11px] font-bold tracking-wider text-primary uppercase">
                                                     {product.purity}
                                                 </span>
                                             )}
 
                                             {/* Top-Right Origin Badge */}
-                                            <span className="absolute top-2.5 right-2.5 border border-border bg-card/90 px-2 py-0.5 text-[10px] font-semibold text-foreground backdrop-blur-xs">
-                                                {ORIGIN_LABELS[
-                                                    product.origin
-                                                ] ?? product.origin}
+                                            <span className="absolute end-2.5 top-2.5 border border-border bg-card/90 px-2 py-0.5 text-[10px] font-semibold text-foreground backdrop-blur-xs">
+                                                {originLabel(product.origin)}
                                             </span>
 
                                             {/* Bottom-Right Weight Pill */}
                                             {product.weight_grams && (
-                                                <span className="absolute right-2.5 bottom-2.5 bg-card/95 px-2 py-0.5 text-[11px] font-semibold text-foreground tabular-nums shadow-xs">
+                                                <span
+                                                    dir="ltr"
+                                                    className="absolute end-2.5 bottom-2.5 bg-card/95 px-2 py-0.5 text-[11px] font-semibold text-foreground tabular-nums shadow-xs"
+                                                >
                                                     {Number(
                                                         product.weight_grams,
                                                     ).toFixed(2)}{' '}
@@ -1257,7 +1314,9 @@ export default function Marketplace({
                                             <div>
                                                 <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                                                     {product.category_name ??
-                                                        'Joaillerie'}
+                                                        t(
+                                                            'marketplace.default_category',
+                                                        )}
                                                 </div>
                                                 <h2 className="mt-1 line-clamp-2 text-sm leading-snug font-semibold text-foreground group-hover:text-primary">
                                                     {product.name}
@@ -1284,7 +1343,10 @@ export default function Marketplace({
 
                                             {/* Amazon-style Price Block */}
                                             <div className="mt-4 border-t border-border pt-3">
-                                                <div className="text-lg font-bold text-foreground tabular-nums">
+                                                <div
+                                                    dir="ltr"
+                                                    className="w-fit text-lg font-bold text-foreground tabular-nums"
+                                                >
                                                     {formatDzd(
                                                         product.computed_price_dzd,
                                                     )}
@@ -1292,13 +1354,19 @@ export default function Marketplace({
                                                 <div className="mt-1 flex items-center justify-between text-[11px]">
                                                     <span className="flex items-center gap-1 font-medium text-[#15803D]">
                                                         <span className="inline-block size-1.5 rounded-full bg-[#15803D]" />
-                                                        Disponible
+                                                        {t(
+                                                            'marketplace.available_badge',
+                                                        )}
                                                     </span>
                                                     <span className="text-muted-foreground">
                                                         {product.pricing_mode ===
                                                         'weight_based'
-                                                            ? 'Indexé au cours'
-                                                            : 'Prix fixe'}
+                                                            ? t(
+                                                                  'marketplace.indexed_badge',
+                                                              )
+                                                            : t(
+                                                                  'marketplace.fixed_badge',
+                                                              )}
                                                     </span>
                                                 </div>
                                             </div>
@@ -1315,7 +1383,7 @@ export default function Marketplace({
                                         href={`/marketplace/${product.slug}`}
                                         className="group flex flex-col border border-border bg-card transition-all hover:border-primary hover:shadow-md sm:flex-row"
                                     >
-                                        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden border-b border-border bg-secondary/40 sm:aspect-square sm:w-52 sm:border-r sm:border-b-0">
+                                        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden border-b border-border bg-secondary/40 sm:aspect-square sm:w-52 sm:border-e sm:border-b-0">
                                             {product.image_url ? (
                                                 <img
                                                     src={product.image_url}
@@ -1328,7 +1396,7 @@ export default function Marketplace({
                                                 </div>
                                             )}
                                             {product.purity && (
-                                                <span className="absolute top-2.5 left-2.5 bg-[#18181B]/90 px-2 py-0.5 text-[11px] font-bold tracking-wider text-primary uppercase">
+                                                <span className="absolute start-2.5 top-2.5 bg-[#18181B]/90 px-2 py-0.5 text-[11px] font-bold tracking-wider text-primary uppercase">
                                                     {product.purity}
                                                 </span>
                                             )}
@@ -1339,18 +1407,23 @@ export default function Marketplace({
                                                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                                     <span className="font-medium uppercase">
                                                         {product.category_name ??
-                                                            'Joaillerie'}
+                                                            t(
+                                                                'marketplace.default_category',
+                                                            )}
                                                     </span>
                                                     <span>·</span>
                                                     <span>
-                                                        {ORIGIN_LABELS[
-                                                            product.origin
-                                                        ] ?? product.origin}
+                                                        {originLabel(
+                                                            product.origin,
+                                                        )}
                                                     </span>
                                                     {product.weight_grams && (
                                                         <>
                                                             <span>·</span>
-                                                            <span className="font-semibold text-foreground tabular-nums">
+                                                            <span
+                                                                dir="ltr"
+                                                                className="font-semibold text-foreground tabular-nums"
+                                                            >
                                                                 {Number(
                                                                     product.weight_grams,
                                                                 ).toFixed(
@@ -1386,27 +1459,38 @@ export default function Marketplace({
 
                                             <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
                                                 <div>
-                                                    <div className="text-xl font-bold text-foreground tabular-nums">
+                                                    <div
+                                                        dir="ltr"
+                                                        className="w-fit text-xl font-bold text-foreground tabular-nums"
+                                                    >
                                                         {formatDzd(
                                                             product.computed_price_dzd,
                                                         )}
                                                     </div>
                                                     <div className="mt-0.5 flex items-center gap-2 text-xs">
                                                         <span className="font-medium text-[#15803D]">
-                                                            En stock boutique
+                                                            {t(
+                                                                'marketplace.in_stock_store',
+                                                            )}
                                                         </span>
                                                         <span className="text-muted-foreground">
                                                             ·{' '}
                                                             {product.pricing_mode ===
                                                             'weight_based'
-                                                                ? 'Prix indexé au cours du jour'
-                                                                : 'Prix fixe'}
+                                                                ? t(
+                                                                      'marketplace.indexed_today',
+                                                                  )
+                                                                : t(
+                                                                      'marketplace.fixed_badge',
+                                                                  )}
                                                         </span>
                                                     </div>
                                                 </div>
 
                                                 <span className="inline-flex h-9 items-center bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-[#A68538]">
-                                                    Voir la fiche bijou
+                                                    {t(
+                                                        'marketplace.view_product_cta',
+                                                    )}
                                                 </span>
                                             </div>
                                         </div>

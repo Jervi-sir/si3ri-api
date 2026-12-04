@@ -10,6 +10,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTranslation } from '@/hooks/use-translation';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { formatDzd } from '@/lib/gold-math';
 
@@ -46,6 +47,8 @@ export default function StoreSubscription({
     plans: Plan[];
     invoices: InvoiceRow[];
 }) {
+    const { t, locale } = useTranslation();
+
     function startCheckout(planId: string) {
         router.post(`/dashboard/stores/${store.id}/subscription/checkout`, {
             plan_id: planId,
@@ -53,12 +56,19 @@ export default function StoreSubscription({
     }
 
     return (
-        <JewelerLayout store={store} title="Abonnement & Factures (SofizPay)">
-            <Head title={`Abonnement - ${store.name}`} />
+        <JewelerLayout
+            store={store}
+            title={t('store_subscription.layout_title')}
+        >
+            <Head
+                title={t('store_subscription.head_title', {
+                    store: store.name,
+                })}
+            />
 
             <div className="mb-8 border border-border bg-card p-6">
                 <div className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                    Statut de l&apos;abonnement
+                    {t('store_subscription.status_label')}
                 </div>
                 {active_subscription ? (
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
@@ -67,21 +77,22 @@ export default function StoreSubscription({
                                 {active_subscription.plan_name}
                             </div>
                             <p className="text-sm text-muted-foreground tabular-nums">
-                                Valable jusqu&apos;au{' '}
-                                {new Date(
-                                    active_subscription.ends_at,
-                                ).toLocaleDateString('fr-FR')}
+                                {t('store_subscription.valid_until', {
+                                    date: new Date(
+                                        active_subscription.ends_at,
+                                    ).toLocaleDateString(
+                                        locale === 'ar' ? 'ar-DZ' : 'fr-FR',
+                                    ),
+                                })}
                             </p>
                         </div>
                         <Badge className="rounded-none bg-[#15803D] text-white">
-                            Actif
+                            {t('store_subscription.active_badge')}
                         </Badge>
                     </div>
                 ) : (
                     <p className="mt-2 text-sm text-muted-foreground">
-                        Aucun abonnement actif. Sélectionnez une formule
-                        ci-dessous pour payer par carte CIB ou Edahabiya via
-                        SofizPay.
+                        {t('store_subscription.no_subscription')}
                     </p>
                 )}
             </div>
@@ -94,11 +105,16 @@ export default function StoreSubscription({
                     >
                         <div>
                             <h3 className="text-base font-bold">{plan.name}</h3>
-                            <div className="mt-3 text-2xl font-bold tabular-nums">
+                            <div
+                                dir="ltr"
+                                className="mt-3 w-fit text-2xl font-bold tabular-nums"
+                            >
                                 {formatDzd(plan.price_dzd)}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                                {plan.duration_days} jours
+                                {t('store_subscription.duration_days', {
+                                    days: plan.duration_days,
+                                })}
                             </div>
                             <ul className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-xs">
                                 {plan.features.map((feat) => (
@@ -117,26 +133,34 @@ export default function StoreSubscription({
                             className="mt-6 w-full rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                         >
                             <CreditCard data-icon="inline-start" />
-                            Payer avec CIB / Edahabiya
+                            {t('store_subscription.pay_btn')}
                         </Button>
                     </div>
                 ))}
             </div>
 
             <h2 className="mb-4 text-base font-bold">
-                Historique des factures
+                {t('store_subscription.invoices_heading')}
             </h2>
             <div className="border border-border bg-card">
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Formule</TableHead>
-                            <TableHead>Statut</TableHead>
-                            <TableHead className="text-right">
-                                Montant
+                            <TableHead>
+                                {t('store_subscription.col_date')}
                             </TableHead>
-                            <TableHead className="text-right">Suivi</TableHead>
+                            <TableHead>
+                                {t('store_subscription.col_plan')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_subscription.col_status')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_subscription.col_amount')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_subscription.col_tracking')}
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -146,7 +170,7 @@ export default function StoreSubscription({
                                     colSpan={5}
                                     className="py-8 text-center text-muted-foreground"
                                 >
-                                    Aucune facture pour le moment.
+                                    {t('store_subscription.empty_invoices')}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -156,7 +180,11 @@ export default function StoreSubscription({
                                         {inv.created_at
                                             ? new Date(
                                                   inv.created_at,
-                                              ).toLocaleDateString('fr-FR')
+                                              ).toLocaleDateString(
+                                                  locale === 'ar'
+                                                      ? 'ar-DZ'
+                                                      : 'fr-FR',
+                                              )
                                             : '-'}
                                     </TableCell>
                                     <TableCell className="font-medium">
@@ -174,16 +202,21 @@ export default function StoreSubscription({
                                             {inv.status}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-right font-bold tabular-nums">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="text-end font-bold tabular-nums"
+                                    >
                                         {formatDzd(inv.amount_dzd)}
                                     </TableCell>
-                                    <TableCell className="text-right">
+                                    <TableCell className="text-end">
                                         {inv.latest_payment_id ? (
                                             <Link
                                                 href={`/dashboard/stores/${store.id}/payments/${inv.latest_payment_id}`}
                                                 className="text-xs font-medium text-primary hover:underline"
                                             >
-                                                Détails
+                                                {t(
+                                                    'store_subscription.details_link',
+                                                )}
                                             </Link>
                                         ) : (
                                             '-'

@@ -25,6 +25,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { compressImage, formatFileSize } from '@/lib/compress-image';
 import {
@@ -63,6 +65,31 @@ export default function StoreProducts({
     products: ProductRow[];
     view_stats?: { total_views: number; total_unique_visitors: number };
 }) {
+    const { t } = useTranslation();
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
+    const purityLabel = (p: GoldPurity): string => {
+        return t(`gold.karat_${p}` as TranslationKey) || PURITY_LABELS[p];
+    };
+
+    const statusLabel = (s: string): string => {
+        if (s === 'published') return t('store_products.status_published');
+        if (s === 'draft') return t('store_products.status_draft');
+        if (s === 'archived') return t('store_products.status_archived');
+        return s;
+    };
+
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -170,13 +197,15 @@ export default function StoreProducts({
     }
 
     return (
-        <JewelerLayout store={store} title="Catalogue bijoux">
-            <Head title={`Catalogue bijoux - ${store.name}`} />
+        <JewelerLayout store={store} title={t('store_products.layout_title')}>
+            <Head
+                title={t('store_products.head_title', { store: store.name })}
+            />
 
             <div className="mb-6 grid gap-4 sm:grid-cols-3">
                 <div className="border border-border bg-card p-4">
                     <div className="text-xs text-muted-foreground uppercase">
-                        Bijoux au catalogue
+                        {t('store_products.kpi_count')}
                     </div>
                     <div className="mt-1 text-2xl font-bold tabular-nums">
                         {products.length}
@@ -184,7 +213,7 @@ export default function StoreProducts({
                 </div>
                 <div className="border border-border bg-card p-4">
                     <div className="text-xs text-muted-foreground uppercase">
-                        Vues totales
+                        {t('store_products.kpi_views')}
                     </div>
                     <div className="mt-1 text-2xl font-bold tabular-nums">
                         {view_stats.total_views}
@@ -192,7 +221,7 @@ export default function StoreProducts({
                 </div>
                 <div className="border border-border bg-card p-4">
                     <div className="text-xs text-muted-foreground uppercase">
-                        Visiteurs uniques
+                        {t('store_products.kpi_visitors')}
                     </div>
                     <div className="mt-1 text-2xl font-bold text-primary tabular-nums">
                         {view_stats.total_unique_visitors}
@@ -202,7 +231,9 @@ export default function StoreProducts({
 
             <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-bold tracking-wide uppercase">
-                    Liste des bijoux ({products.length})
+                    {t('store_products.list_heading', {
+                        count: products.length,
+                    })}
                 </h2>
                 <Button
                     type="button"
@@ -217,12 +248,12 @@ export default function StoreProducts({
                     {showCreateForm ? (
                         <>
                             <X className="size-4" />
-                            Fermer
+                            {t('store_products.close_btn')}
                         </>
                     ) : (
                         <>
                             <Plus className="size-4" />
-                            Ajouter un bijou
+                            {t('store_products.add_btn')}
                         </>
                     )}
                 </Button>
@@ -233,18 +264,24 @@ export default function StoreProducts({
                     onSubmit={submit}
                     className="mb-8 flex flex-col gap-4 border border-border bg-card p-6"
                 >
-                    <h2 className="text-base font-bold">Ajouter un bijou</h2>
+                    <h2 className="text-base font-bold">
+                        {t('store_products.add_heading')}
+                    </h2>
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="prod_name">Nom du bijou *</Label>
+                            <Label htmlFor="prod_name">
+                                {t('store_products.name_label')}
+                            </Label>
                             <Input
                                 id="prod_name"
                                 value={data.name}
                                 onChange={(e) =>
                                     setData('name', e.target.value)
                                 }
-                                placeholder="Ex : Bague Solitaire 18k"
+                                placeholder={t(
+                                    'store_products.name_placeholder',
+                                )}
                                 className="rounded-none"
                                 required
                             />
@@ -256,7 +293,7 @@ export default function StoreProducts({
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <Label>Catégorie</Label>
+                            <Label>{t('store_products.category_label')}</Label>
                             <select
                                 value={data.category_id}
                                 onChange={(e) =>
@@ -264,7 +301,9 @@ export default function StoreProducts({
                                 }
                                 className="h-9 border border-input bg-card px-3 text-sm"
                             >
-                                <option value="">Sans catégorie</option>
+                                <option value="">
+                                    {t('store_products.no_category')}
+                                </option>
                                 {categories.map((c) => (
                                     <option key={c.id} value={c.id}>
                                         {c.name_fr}
@@ -274,7 +313,9 @@ export default function StoreProducts({
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <Label>Mode de tarification</Label>
+                            <Label>
+                                {t('store_products.pricing_mode_label')}
+                            </Label>
                             <select
                                 value={data.pricing_mode}
                                 onChange={(e) =>
@@ -283,14 +324,16 @@ export default function StoreProducts({
                                 className="h-9 border border-input bg-card px-3 text-sm"
                             >
                                 <option value="weight_based">
-                                    Au poids (automatique)
+                                    {t('store_products.mode_weight')}
                                 </option>
-                                <option value="fixed">Prix fixe (DZD)</option>
+                                <option value="fixed">
+                                    {t('store_products.mode_fixed')}
+                                </option>
                             </select>
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <Label>Carat</Label>
+                            <Label>{t('store_products.purity_label')}</Label>
                             <select
                                 value={data.purity}
                                 onChange={(e) =>
@@ -302,14 +345,14 @@ export default function StoreProducts({
                                     Object.keys(PURITY_LABELS) as GoldPurity[]
                                 ).map((p) => (
                                     <option key={p} value={p}>
-                                        {PURITY_LABELS[p]}
+                                        {purityLabel(p)}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <Label>Origine</Label>
+                            <Label>{t('store_products.origin_label')}</Label>
                             <select
                                 value={data.origin}
                                 onChange={(e) =>
@@ -317,21 +360,20 @@ export default function StoreProducts({
                                 }
                                 className="h-9 border border-input bg-card px-3 text-sm"
                             >
-                                {Object.entries(ORIGIN_LABELS).map(
-                                    ([k, label]) => (
-                                        <option key={k} value={k}>
-                                            {label}
-                                        </option>
-                                    ),
-                                )}
+                                {Object.keys(ORIGIN_LABELS).map((k) => (
+                                    <option key={k} value={k}>
+                                        {originLabel(k)}
+                                    </option>
+                                ))}
                             </select>
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <Label>Poids (g)</Label>
+                            <Label>{t('store_products.weight_label')}</Label>
                             <Input
                                 type="number"
                                 step="0.01"
+                                dir="ltr"
                                 value={data.weight_grams}
                                 onChange={(e) =>
                                     setData('weight_grams', e.target.value)
@@ -343,10 +385,13 @@ export default function StoreProducts({
 
                         {data.pricing_mode === 'fixed' ? (
                             <div className="flex flex-col gap-1.5">
-                                <Label>Prix fixe (DZD)</Label>
+                                <Label>
+                                    {t('store_products.fixed_price_label')}
+                                </Label>
                                 <Input
                                     type="number"
                                     step="1"
+                                    dir="ltr"
                                     value={data.fixed_price_dzd}
                                     onChange={(e) =>
                                         setData(
@@ -360,10 +405,13 @@ export default function StoreProducts({
                             </div>
                         ) : (
                             <div className="flex flex-col gap-1.5">
-                                <Label>Frais de façon (DZD)</Label>
+                                <Label>
+                                    {t('store_products.craftsmanship_label')}
+                                </Label>
                                 <Input
                                     type="number"
                                     step="100"
+                                    dir="ltr"
                                     value={data.craftsmanship_fee_dzd}
                                     onChange={(e) =>
                                         setData(
@@ -377,7 +425,7 @@ export default function StoreProducts({
                         )}
 
                         <div className="flex flex-col gap-1.5">
-                            <Label>Statut</Label>
+                            <Label>{t('store_products.status_label')}</Label>
                             <select
                                 value={data.status}
                                 onChange={(e) =>
@@ -385,22 +433,26 @@ export default function StoreProducts({
                                 }
                                 className="h-9 border border-input bg-card px-3 text-sm"
                             >
-                                <option value="published">Publié</option>
-                                <option value="draft">Brouillon</option>
-                                <option value="archived">Archivé</option>
+                                <option value="published">
+                                    {t('store_products.status_published')}
+                                </option>
+                                <option value="draft">
+                                    {t('store_products.status_draft')}
+                                </option>
+                                <option value="archived">
+                                    {t('store_products.status_archived')}
+                                </option>
                             </select>
                         </div>
 
                         <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <Label htmlFor="prod_images">
-                                    Photos du bijou (jusqu&apos;à 6 images, max
-                                    5 Mo chacune)
+                                    {t('store_products.photos_label')}
                                 </Label>
                                 {previews.length > 0 && (
                                     <span className="text-[11px] text-muted-foreground">
-                                        Glissez-déposez ou utilisez les flèches
-                                        (1ʳᵉ = principale).
+                                        {t('store_products.photos_hint')}
                                     </span>
                                 )}
                             </div>
@@ -432,18 +484,25 @@ export default function StoreProducts({
                                             className="size-full object-cover"
                                         />
                                         {idx === 0 && (
-                                            <span className="absolute top-1 left-1 bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground uppercase">
-                                                Principale
+                                            <span className="absolute start-1 top-1 bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground uppercase">
+                                                {t(
+                                                    'store_products.primary_badge',
+                                                )}
                                             </span>
                                         )}
-                                        <span className="absolute right-1 bottom-7 bg-black/75 px-1 py-0.5 text-[9px] text-white tabular-nums">
+                                        <span
+                                            dir="ltr"
+                                            className="absolute end-1 bottom-7 bg-black/75 px-1 py-0.5 text-[9px] text-white tabular-nums"
+                                        >
                                             {preview.size}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => removeImage(idx)}
-                                            className="absolute top-1 right-1 flex size-5 items-center justify-center bg-destructive text-white opacity-90 hover:opacity-100"
-                                            title="Retirer"
+                                            className="absolute end-1 top-1 flex size-5 items-center justify-center bg-destructive text-white opacity-90 hover:opacity-100"
+                                            title={t(
+                                                'store_products.remove_title',
+                                            )}
                                         >
                                             <X className="size-3" />
                                         </button>
@@ -455,9 +514,11 @@ export default function StoreProducts({
                                                     moveImage(idx, idx - 1)
                                                 }
                                                 className="flex size-5 items-center justify-center bg-background/90 text-foreground disabled:opacity-30"
-                                                title="Déplacer à gauche"
+                                                title={t(
+                                                    'store_products.move_left_title',
+                                                )}
                                             >
-                                                <ArrowLeft className="size-3" />
+                                                <ArrowLeft className="size-3 rtl:rotate-180" />
                                             </button>
                                             <button
                                                 type="button"
@@ -468,9 +529,11 @@ export default function StoreProducts({
                                                     moveImage(idx, idx + 1)
                                                 }
                                                 className="flex size-5 items-center justify-center bg-background/90 text-foreground disabled:opacity-30"
-                                                title="Déplacer à droite"
+                                                title={t(
+                                                    'store_products.move_right_title',
+                                                )}
                                             >
-                                                <ArrowRight className="size-3" />
+                                                <ArrowRight className="size-3 rtl:rotate-180" />
                                             </button>
                                         </div>
                                     </div>
@@ -484,8 +547,10 @@ export default function StoreProducts({
                                         <ImagePlus className="size-5 text-primary" />
                                         <span className="text-[11px] leading-tight font-medium">
                                             {compressing
-                                                ? 'Compression…'
-                                                : 'Ajouter'}
+                                                ? t(
+                                                      'store_products.compressing',
+                                                  )
+                                                : t('store_products.add_photo')}
                                         </span>
                                         <span className="text-[10px] text-muted-foreground tabular-nums">
                                             {data.images.length} / 6
@@ -516,7 +581,7 @@ export default function StoreProducts({
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <Label>Description</Label>
+                        <Label>{t('store_products.description_label')}</Label>
                         <Textarea
                             value={data.description}
                             onChange={(e) =>
@@ -536,10 +601,11 @@ export default function StoreProducts({
                         />
                         <Star className="size-4 shrink-0 text-primary" />
                         <span>
-                            <strong>Mettre en avant dans le carrousel</strong>{' '}
+                            <strong>
+                                {t('store_products.promote_strong')}
+                            </strong>{' '}
                             <span className="text-xs text-muted-foreground">
-                                (affiché en vedette en haut de votre vitrine
-                                publique)
+                                {t('store_products.promote_hint')}
                             </span>
                         </span>
                     </label>
@@ -551,14 +617,14 @@ export default function StoreProducts({
                             onClick={() => setShowCreateForm(false)}
                             className="rounded-none"
                         >
-                            Annuler
+                            {t('store_products.cancel_btn')}
                         </Button>
                         <Button
                             type="submit"
                             disabled={processing || compressing}
                             className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                         >
-                            Publier le bijou
+                            {t('store_products.publish_submit_btn')}
                         </Button>
                     </div>
                 </form>
@@ -568,15 +634,27 @@ export default function StoreProducts({
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Bijou</TableHead>
-                            <TableHead>Carat / Poids</TableHead>
-                            <TableHead>Mode</TableHead>
-                            <TableHead>Statut</TableHead>
-                            <TableHead>Vues / Visiteurs</TableHead>
-                            <TableHead className="text-right">
-                                Prix affiché (DZD)
+                            <TableHead>
+                                {t('store_products.col_product')}
                             </TableHead>
-                            <TableHead className="text-right">Action</TableHead>
+                            <TableHead>
+                                {t('store_products.col_purity_weight')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_products.col_mode')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_products.col_status')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_products.col_views')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_products.col_price')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_products.col_action')}
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -586,7 +664,7 @@ export default function StoreProducts({
                                     colSpan={7}
                                     className="py-10 text-center text-muted-foreground"
                                 >
-                                    Aucun bijou dans votre catalogue.
+                                    {t('store_products.empty_table')}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -607,7 +685,10 @@ export default function StoreProducts({
                                                         />
                                                         {product.media.length >
                                                             1 && (
-                                                            <span className="absolute right-0 bottom-0 bg-foreground px-1 text-[9px] font-bold text-background tabular-nums">
+                                                            <span
+                                                                dir="ltr"
+                                                                className="absolute end-0 bottom-0 bg-foreground px-1 text-[9px] font-bold text-background tabular-nums"
+                                                            >
                                                                 +
                                                                 {product.media
                                                                     .length - 1}
@@ -628,15 +709,28 @@ export default function StoreProducts({
                                             <span className="uppercase">
                                                 {product.purity ?? '-'}
                                             </span>
-                                            {product.weight_grams
-                                                ? ` · ${Number(product.weight_grams).toFixed(2)} g`
-                                                : ''}
+                                            {product.weight_grams ? (
+                                                <span dir="ltr">
+                                                    {' '}
+                                                    ·{' '}
+                                                    {Number(
+                                                        product.weight_grams,
+                                                    ).toFixed(2)}{' '}
+                                                    g
+                                                </span>
+                                            ) : (
+                                                ''
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             {product.pricing_mode ===
                                             'weight_based'
-                                                ? 'Au poids'
-                                                : 'Fixe'}
+                                                ? t(
+                                                      'store_products.mode_weight_short',
+                                                  )
+                                                : t(
+                                                      'store_products.mode_fixed_short',
+                                                  )}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex flex-wrap items-center gap-1.5">
@@ -649,7 +743,9 @@ export default function StoreProducts({
                                                     }
                                                     className="rounded-none"
                                                 >
-                                                    {product.status}
+                                                    {statusLabel(
+                                                        product.status,
+                                                    )}
                                                 </Badge>
                                                 {product.is_promoted && (
                                                     <Badge
@@ -657,7 +753,9 @@ export default function StoreProducts({
                                                         className="gap-1 rounded-none border-primary text-primary"
                                                     >
                                                         <Star className="size-3 fill-primary" />
-                                                        Carrousel
+                                                        {t(
+                                                            'store_products.carousel_badge',
+                                                        )}
                                                     </Badge>
                                                 )}
                                             </div>
@@ -667,34 +765,45 @@ export default function StoreProducts({
                                                 <Eye className="size-3.5 text-primary" />
                                                 {product.views_count}
                                             </span>
-                                            <span className="ml-1.5 text-muted-foreground">
+                                            <span className="ms-1.5 text-muted-foreground">
                                                 ({product.unique_visitors_count}{' '}
                                                 {product.unique_visitors_count >
                                                 1
-                                                    ? 'visiteurs'
-                                                    : 'visiteur'}
+                                                    ? t(
+                                                          'store_products.visitor_plural',
+                                                      )
+                                                    : t(
+                                                          'store_products.visitor_singular',
+                                                      )}
                                                 )
                                             </span>
                                         </TableCell>
-                                        <TableCell className="text-right font-bold tabular-nums">
+                                        <TableCell
+                                            dir="ltr"
+                                            className="text-end font-bold tabular-nums"
+                                        >
                                             {formatDzd(
                                                 product.computed_price_dzd,
                                             )}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-end">
                                             <div className="inline-flex items-center gap-1">
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
                                                     asChild
                                                     className="rounded-none"
-                                                    title="Modifier & visites"
+                                                    title={t(
+                                                        'store_products.edit_views_title',
+                                                    )}
                                                 >
                                                     <Link
                                                         href={`/dashboard/stores/${store.id}/products/${product.id}/edit`}
                                                     >
                                                         <Pencil data-icon="inline-start" />
-                                                        Modifier
+                                                        {t(
+                                                            'store_products.edit_btn',
+                                                        )}
                                                     </Link>
                                                 </Button>
                                                 <Button
@@ -702,7 +811,9 @@ export default function StoreProducts({
                                                     size="sm"
                                                     asChild
                                                     className="rounded-none"
-                                                    title="Aperçu"
+                                                    title={t(
+                                                        'store_products.preview_title',
+                                                    )}
                                                 >
                                                     <Link
                                                         href={`/marketplace/${product.slug}`}
@@ -743,15 +854,19 @@ export default function StoreProducts({
                                         <TableRow className="bg-destructive/5 hover:bg-destructive/5">
                                             <TableCell
                                                 colSpan={7}
-                                                className="border-l-2 border-l-destructive p-4"
+                                                className="border-s-2 border-s-destructive p-4"
                                             >
                                                 <div className="flex animate-in flex-wrap items-center justify-between gap-3 duration-150 fade-in slide-in-from-top-1">
                                                     <p className="text-xs text-foreground">
-                                                        Supprimer définitivement{' '}
+                                                        {t(
+                                                            'store_products.delete_confirm_prefix',
+                                                        )}{' '}
                                                         <strong>
                                                             {product.name}
                                                         </strong>{' '}
-                                                        de votre catalogue ?
+                                                        {t(
+                                                            'store_products.delete_confirm_suffix',
+                                                        )}
                                                     </p>
                                                     <div className="flex items-center gap-2">
                                                         <Button
@@ -765,7 +880,9 @@ export default function StoreProducts({
                                                             }
                                                             className="rounded-none bg-card"
                                                         >
-                                                            Annuler
+                                                            {t(
+                                                                'store_products.cancel_btn',
+                                                            )}
                                                         </Button>
                                                         <Button
                                                             type="button"
@@ -784,8 +901,9 @@ export default function StoreProducts({
                                                             }}
                                                             className="rounded-none"
                                                         >
-                                                            Confirmer la
-                                                            suppression
+                                                            {t(
+                                                                'store_products.confirm_delete_btn',
+                                                            )}
                                                         </Button>
                                                     </div>
                                                 </div>

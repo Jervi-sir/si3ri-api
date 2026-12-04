@@ -149,3 +149,20 @@ it('serves store-scoped marketplace catalog without leaking other stores or usd_
 
     expect($json->getContent())->not->toContain('251.9999');
 });
+
+it('switches locale between French and Arabic with RTL direction persisted in session and cookie', function () {
+    $response = $this->postJson(route('locale.update'), ['locale' => 'ar']);
+
+    $response->assertOk()
+        ->assertJsonPath('locale', 'ar')
+        ->assertJsonPath('dir', 'rtl')
+        ->assertPlainCookie('locale', 'ar');
+
+    $page = $this->withSession(['locale' => 'ar'])->get('/');
+    $page->assertOk();
+    expect($page->getContent())->toContain('dir="rtl"');
+    expect($page->getContent())->toContain('lang="ar"');
+
+    $this->postJson(route('locale.update'), ['locale' => 'invalid'])
+        ->assertUnprocessable();
+});

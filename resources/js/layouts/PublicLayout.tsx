@@ -1,8 +1,10 @@
 import { Link, useHttp, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import LanguageSwitcher from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
+import { useTranslation } from '@/hooks/use-translation';
 import { formatUsd } from '@/lib/gold-math';
 
 interface SharedUser {
@@ -21,17 +23,18 @@ interface SpotApiResponse {
 }
 
 const NAV_LINKS = [
-    { href: '/gold', label: "Cours de l'or" },
-    { href: '/gold/prices', label: 'Comparateur & Calculateur' },
-    { href: '/marketplace', label: 'Marketplace' },
-    { href: '/stores', label: 'Bijoutiers' },
-    { href: '/pricing', label: 'Tarifs' },
+    { href: '/gold', labelKey: 'nav.gold' as const },
+    { href: '/gold/prices', labelKey: 'nav.comparator_calculator' as const },
+    { href: '/marketplace', labelKey: 'nav.marketplace' as const },
+    { href: '/stores', labelKey: 'nav.stores' as const },
+    { href: '/pricing', labelKey: 'nav.pricing' as const },
 ];
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
     const page = usePage<{ auth?: { user?: SharedUser | null } }>();
     const user = page.props.auth?.user ?? null;
     const { resolvedAppearance, updateAppearance } = useAppearance();
+    const { t } = useTranslation();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [spot, setSpot] = useState<SpotApiResponse | null>(null);
 
@@ -129,7 +132,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                                 : 'text-foreground/80 hover:text-foreground'
                                         }`}
                                     >
-                                        {item.label}
+                                        {t(item.labelKey)}
                                     </Link>
                                 );
                             })}
@@ -137,6 +140,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     </div>
 
                     <div className="hidden items-center gap-3 lg:flex">
+                        <LanguageSwitcher />
                         <Button
                             type="button"
                             variant="outline"
@@ -149,7 +153,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                 )
                             }
                             className="rounded-none"
-                            title="Changer le thème"
+                            title={t('common.theme_toggle')}
                         >
                             <Sun className="hidden size-4 dark:block" />
                             <Moon className="size-4 dark:hidden" />
@@ -165,7 +169,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     >
                                         <Link href="/admin">
                                             <ShieldCheck data-icon="inline-start" />
-                                            Admin
+                                            {t('common.admin')}
                                         </Link>
                                     </Button>
                                 )}
@@ -175,7 +179,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     className="rounded-none bg-foreground text-background hover:bg-foreground/90"
                                 >
                                     <Link href="/dashboard">
-                                        Espace Bijoutier
+                                        {t('common.dashboard')}
                                     </Link>
                                 </Button>
                             </>
@@ -187,7 +191,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     asChild
                                     className="rounded-none"
                                 >
-                                    <Link href="/login">Connexion</Link>
+                                    <Link href="/login">
+                                        {t('common.login')}
+                                    </Link>
                                 </Button>
                                 <Button
                                     size="sm"
@@ -195,25 +201,28 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                                 >
                                     <Link href="/register">
-                                        Ouvrir ma vitrine
+                                        {t('common.register')}
                                     </Link>
                                 </Button>
                             </>
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setMobileOpen((v) => !v)}
-                        className="inline-flex items-center justify-center border border-border p-2 lg:hidden"
-                        aria-label="Menu"
-                    >
-                        {mobileOpen ? (
-                            <X className="size-5" />
-                        ) : (
-                            <Menu className="size-5" />
-                        )}
-                    </button>
+                    <div className="flex items-center gap-2 lg:hidden">
+                        <LanguageSwitcher />
+                        <button
+                            type="button"
+                            onClick={() => setMobileOpen((v) => !v)}
+                            className="inline-flex items-center justify-center border border-border p-2"
+                            aria-label="Menu"
+                        >
+                            {mobileOpen ? (
+                                <X className="size-5" />
+                            ) : (
+                                <Menu className="size-5" />
+                            )}
+                        </button>
+                    </div>
                 </div>
 
                 {mobileOpen && (
@@ -226,7 +235,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                     onClick={() => setMobileOpen(false)}
                                     className="py-1 text-sm font-medium text-foreground"
                                 >
-                                    {item.label}
+                                    {t(item.labelKey)}
                                 </Link>
                             ))}
                             <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">

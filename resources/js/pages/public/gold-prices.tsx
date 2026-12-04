@@ -14,6 +14,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout';
 import {
     DIRECTION_LABELS,
@@ -61,6 +63,34 @@ export default function GoldPricesComparator({
     };
 }) {
     // Comparator state
+    const { t } = useTranslation();
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
+    const purityLabel = (p: GoldPurity): string => {
+        return t(`gold.karat_${p}` as TranslationKey) || PURITY_LABELS[p];
+    };
+
+    const directionLabel = (dirKey: string): string => {
+        if (dirKey === 'sell') {
+            return t('gold_prices.direction_sell');
+        }
+        if (dirKey === 'buy') {
+            return t('gold_prices.direction_buy');
+        }
+        return DIRECTION_LABELS[dirKey] ?? dirKey;
+    };
+
     const [wilayaCode, setWilayaCode] = useState(
         initial_filters.wilaya_code || '',
     );
@@ -173,21 +203,19 @@ export default function GoldPricesComparator({
 
     return (
         <PublicLayout>
-            <Head title="Comparateur & Calculateur d'or en Algérie - Si3ri" />
+            <Head title={t('gold_prices.head_title')} />
 
             <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
                 <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
                     <div>
                         <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                            Comparateur & Calculateur (DZD)
+                            {t('gold_prices.eyebrow')}
                         </span>
                         <h1 className="mt-1 text-3xl font-bold tracking-tight">
-                            Tarifs des bijoutiers & calculateur de valeur
+                            {t('gold_prices.title')}
                         </h1>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Comparez les tarifs d&apos;achat et de vente par
-                            wilaya ou estimez la valeur exacte d&apos;un poids
-                            en grammes.
+                            {t('gold_prices.subtitle')}
                         </p>
                     </div>
 
@@ -204,12 +232,12 @@ export default function GoldPricesComparator({
                         {showCalculator ? (
                             <>
                                 <X data-icon="inline-start" />
-                                Masquer le calculateur
+                                {t('gold_prices.toggle_hide_calc')}
                             </>
                         ) : (
                             <>
                                 <Calculator data-icon="inline-start" />
-                                Ouvrir le calculateur
+                                {t('gold_prices.toggle_show_calc')}
                             </>
                         )}
                     </Button>
@@ -221,20 +249,27 @@ export default function GoldPricesComparator({
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
                             <div>
                                 <h2 className="text-base font-bold">
-                                    Calculateur de valeur d&apos;or (Décimal
-                                    exact)
+                                    {t('gold_prices.calc_title')}
                                 </h2>
                                 {selectedStoreQuote && calcMode === 'store' && (
                                     <p className="mt-0.5 text-xs text-primary">
-                                        Tarif appliqué :{' '}
+                                        {t('gold_prices.calc_applied_rate')}{' '}
                                         <strong>
                                             {selectedStoreQuote.storeName}
                                         </strong>{' '}
                                         (
                                         {selectedStoreQuote.purity.toUpperCase()}{' '}
                                         ·{' '}
-                                        {formatDzd(selectedStoreQuote.priceDzd)}
-                                        /g)
+                                        <span
+                                            dir="ltr"
+                                            className="inline-block"
+                                        >
+                                            {formatDzd(
+                                                selectedStoreQuote.priceDzd,
+                                            )}
+                                            /g
+                                        </span>
+                                        )
                                     </p>
                                 )}
                             </div>
@@ -248,7 +283,7 @@ export default function GoldPricesComparator({
                                             : 'text-muted-foreground hover:text-foreground'
                                     }`}
                                 >
-                                    Cours XAU/USD
+                                    {t('gold_prices.calc_mode_spot')}
                                 </button>
                                 <button
                                     type="button"
@@ -259,7 +294,7 @@ export default function GoldPricesComparator({
                                             : 'text-muted-foreground hover:text-foreground'
                                     }`}
                                 >
-                                    Tarif DZD/g
+                                    {t('gold_prices.calc_mode_store')}
                                 </button>
                             </div>
                         </div>
@@ -268,13 +303,14 @@ export default function GoldPricesComparator({
                             <div className="grid gap-4 p-6 sm:grid-cols-2">
                                 <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="weight">
-                                        Poids (en grammes)
+                                        {t('gold_prices.calc_weight')}
                                     </Label>
                                     <Input
                                         id="weight"
                                         type="number"
                                         step="0.01"
                                         min="0"
+                                        dir="ltr"
                                         value={weightGrams}
                                         onChange={(e) =>
                                             setWeightGrams(e.target.value)
@@ -285,7 +321,7 @@ export default function GoldPricesComparator({
 
                                 <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="calc_purity">
-                                        Titre / Carat
+                                        {t('gold_prices.calc_purity')}
                                     </Label>
                                     <select
                                         id="calc_purity"
@@ -304,7 +340,7 @@ export default function GoldPricesComparator({
                                             ) as GoldPurity[]
                                         ).map((p) => (
                                             <option key={p} value={p}>
-                                                {PURITY_LABELS[p]}
+                                                {purityLabel(p)}
                                             </option>
                                         ))}
                                     </select>
@@ -313,13 +349,14 @@ export default function GoldPricesComparator({
                                 {calcMode === 'spot' ? (
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="rate">
-                                            Taux estimé (1 USD en DZD)
+                                            {t('gold_prices.calc_usd_dzd')}
                                         </Label>
                                         <Input
                                             id="rate"
                                             type="number"
                                             step="0.5"
                                             min="1"
+                                            dir="ltr"
                                             value={usdDzdRate}
                                             onChange={(e) =>
                                                 setUsdDzdRate(e.target.value)
@@ -330,13 +367,14 @@ export default function GoldPricesComparator({
                                 ) : (
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="custom_dzd">
-                                            Prix au gramme (DZD / g)
+                                            {t('gold_prices.calc_custom_dzd')}
                                         </Label>
                                         <Input
                                             id="custom_dzd"
                                             type="number"
                                             step="50"
                                             min="0"
+                                            dir="ltr"
                                             value={customDzdPerGram}
                                             onChange={(e) => {
                                                 setCustomDzdPerGram(
@@ -351,13 +389,14 @@ export default function GoldPricesComparator({
 
                                 <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="fee">
-                                        Frais de façon / main-d&apos;œuvre (DZD)
+                                        {t('gold_prices.calc_craftsmanship')}
                                     </Label>
                                     <Input
                                         id="fee"
                                         type="number"
                                         step="100"
                                         min="0"
+                                        dir="ltr"
                                         value={craftsmanshipFee}
                                         onChange={(e) =>
                                             setCraftsmanshipFee(e.target.value)
@@ -370,26 +409,38 @@ export default function GoldPricesComparator({
                             <div className="flex flex-col justify-between bg-[#18181B] p-6 text-[#FAF9F6]">
                                 <div>
                                     <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                                        Estimation calculée
+                                        {t('gold_prices.calc_result_eyebrow')}
                                     </span>
-                                    <div className="mt-2 text-3xl font-bold tabular-nums sm:text-4xl">
+                                    <div
+                                        dir="ltr"
+                                        className="mt-2 w-fit text-3xl font-bold tabular-nums sm:text-4xl"
+                                    >
                                         {calculation
                                             ? formatDzd(calculation.totalDzd)
                                             : '-'}
                                     </div>
                                     <p className="mt-1 text-xs text-[#FAF9F6]/70">
                                         {calcMode === 'store'
-                                            ? 'Calcul basé sur le tarif DZD/g saisi ou sélectionné, frais de façon inclus.'
-                                            : 'Estimation indicative à partir du cours mondial XAU/USD, frais de façon inclus.'}
+                                            ? t(
+                                                  'gold_prices.calc_result_store_note',
+                                              )
+                                            : t(
+                                                  'gold_prices.calc_result_spot_note',
+                                              )}
                                     </p>
                                 </div>
 
                                 <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#FAF9F6]/15 pt-4 text-xs sm:grid-cols-3">
                                     <div>
                                         <div className="text-[#FAF9F6]/60">
-                                            Prix au gramme
+                                            {t(
+                                                'gold_prices.calc_price_per_gram',
+                                            )}
                                         </div>
-                                        <div className="mt-0.5 font-semibold tabular-nums">
+                                        <div
+                                            dir="ltr"
+                                            className="mt-0.5 w-fit font-semibold tabular-nums"
+                                        >
                                             {calculation
                                                 ? formatDzd(
                                                       calculation.dzdPerGram,
@@ -401,9 +452,14 @@ export default function GoldPricesComparator({
                                         <>
                                             <div>
                                                 <div className="text-[#FAF9F6]/60">
-                                                    Spot XAU/USD
+                                                    {t(
+                                                        'gold_prices.calc_spot_xau',
+                                                    )}
                                                 </div>
-                                                <div className="mt-0.5 font-semibold tabular-nums">
+                                                <div
+                                                    dir="ltr"
+                                                    className="mt-0.5 w-fit font-semibold tabular-nums"
+                                                >
                                                     {market
                                                         ? formatUsd(
                                                               market.price_usd_per_ounce,
@@ -413,9 +469,14 @@ export default function GoldPricesComparator({
                                             </div>
                                             <div>
                                                 <div className="text-[#FAF9F6]/60">
-                                                    Valeur métal (USD)
+                                                    {t(
+                                                        'gold_prices.calc_metal_value_usd',
+                                                    )}
                                                 </div>
-                                                <div className="mt-0.5 font-semibold tabular-nums">
+                                                <div
+                                                    dir="ltr"
+                                                    className="mt-0.5 w-fit font-semibold tabular-nums"
+                                                >
                                                     {calculation?.totalUsd
                                                         ? formatUsd(
                                                               calculation.totalUsd,
@@ -436,21 +497,23 @@ export default function GoldPricesComparator({
                 <div className="mb-6 grid gap-3 border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
                     <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">
-                            Direction
+                            {t('gold_prices.filter_direction')}
                         </label>
                         <div className="grid grid-cols-2 border border-border">
-                            {(['sell', 'buy'] as const).map((dir) => (
+                            {(['sell', 'buy'] as const).map((dirKey) => (
                                 <button
-                                    key={dir}
+                                    key={dirKey}
                                     type="button"
-                                    onClick={() => setDirection(dir)}
+                                    onClick={() => setDirection(dirKey)}
                                     className={`px-3 py-2 text-xs font-semibold uppercase transition-colors ${
-                                        direction === dir
+                                        direction === dirKey
                                             ? 'bg-foreground text-background'
                                             : 'bg-card text-foreground hover:bg-secondary'
                                     }`}
                                 >
-                                    {dir === 'sell' ? 'Vente' : 'Achat'}
+                                    {dirKey === 'sell'
+                                        ? t('gold_prices.direction_sell')
+                                        : t('gold_prices.direction_buy')}
                                 </button>
                             ))}
                         </div>
@@ -458,14 +521,16 @@ export default function GoldPricesComparator({
 
                     <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">
-                            Wilaya
+                            {t('gold_prices.filter_wilaya')}
                         </label>
                         <select
                             value={wilayaCode}
                             onChange={(e) => setWilayaCode(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="">Toutes les wilayas</option>
+                            <option value="">
+                                {t('gold_prices.filter_all_wilayas')}
+                            </option>
                             {WILAYAS.map((w) => (
                                 <option key={w.code} value={w.code}>
                                     {w.code} - {w.name}
@@ -476,18 +541,20 @@ export default function GoldPricesComparator({
 
                     <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">
-                            Carat
+                            {t('gold_prices.filter_purity')}
                         </label>
                         <select
                             value={purity}
                             onChange={(e) => setPurity(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="">Tous les carats</option>
+                            <option value="">
+                                {t('gold_prices.filter_all_purities')}
+                            </option>
                             {(Object.keys(PURITY_LABELS) as GoldPurity[]).map(
                                 (p) => (
                                     <option key={p} value={p}>
-                                        {PURITY_LABELS[p]}
+                                        {purityLabel(p)}
                                     </option>
                                 ),
                             )}
@@ -496,37 +563,41 @@ export default function GoldPricesComparator({
 
                     <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">
-                            Origine
+                            {t('gold_prices.filter_origin')}
                         </label>
                         <select
                             value={origin}
                             onChange={(e) => setOrigin(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="">Toutes origines</option>
-                            {Object.entries(ORIGIN_LABELS).map(
-                                ([key, label]) => (
-                                    <option key={key} value={key}>
-                                        {label}
-                                    </option>
-                                ),
-                            )}
+                            <option value="">
+                                {t('gold_prices.filter_all_origins')}
+                            </option>
+                            {Object.keys(ORIGIN_LABELS).map((key) => (
+                                <option key={key} value={key}>
+                                    {originLabel(key)}
+                                </option>
+                            ))}
                         </select>
                     </div>
 
                     <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">
-                            Trier par
+                            {t('gold_prices.filter_sort')}
                         </label>
                         <select
                             value={sort}
                             onChange={(e) => setSort(e.target.value)}
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="price_asc">Prix croissant</option>
-                            <option value="price_desc">Prix décroissant</option>
+                            <option value="price_asc">
+                                {t('gold_prices.sort_asc')}
+                            </option>
+                            <option value="price_desc">
+                                {t('gold_prices.sort_desc')}
+                            </option>
                             <option value="updated_desc">
-                                Mis à jour récemment
+                                {t('gold_prices.sort_updated')}
                             </option>
                         </select>
                     </div>
@@ -537,15 +608,23 @@ export default function GoldPricesComparator({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Bijouterie</TableHead>
-                                <TableHead>Wilaya</TableHead>
-                                <TableHead>Carat / Origine</TableHead>
-                                <TableHead>Opération</TableHead>
-                                <TableHead className="text-right">
-                                    Tarif (DZD / g)
+                                <TableHead>
+                                    {t('gold_prices.col_store')}
                                 </TableHead>
-                                <TableHead className="text-right">
-                                    Actions
+                                <TableHead>
+                                    {t('gold_prices.col_wilaya')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('gold_prices.col_purity_origin')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('gold_prices.col_direction')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('gold_prices.col_price_gram')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('gold_prices.col_actions')}
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -556,7 +635,7 @@ export default function GoldPricesComparator({
                                         colSpan={6}
                                         className="py-12 text-center text-muted-foreground"
                                     >
-                                        Recherche des tarifs…
+                                        {t('gold_prices.loading')}
                                     </TableCell>
                                 </TableRow>
                             ) : items.length === 0 ? (
@@ -565,7 +644,7 @@ export default function GoldPricesComparator({
                                         colSpan={6}
                                         className="py-12 text-center text-muted-foreground"
                                     >
-                                        Aucun tarif trouvé pour ces critères.
+                                        {t('gold_prices.empty')}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -596,20 +675,20 @@ export default function GoldPricesComparator({
                                                     {row.purity}
                                                 </Badge>
                                                 <span className="text-xs text-muted-foreground">
-                                                    {ORIGIN_LABELS[
-                                                        row.origin
-                                                    ] ?? row.origin}
+                                                    {originLabel(row.origin)}
                                                 </span>
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            {DIRECTION_LABELS[row.direction] ??
-                                                row.direction}
+                                            {directionLabel(row.direction)}
                                         </TableCell>
-                                        <TableCell className="text-right text-base font-bold tabular-nums">
+                                        <TableCell
+                                            dir="ltr"
+                                            className="text-end text-base font-bold tabular-nums"
+                                        >
                                             {formatDzd(row.current_price_dzd)}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-end">
                                             <div className="inline-flex items-center justify-end gap-1.5">
                                                 <Button
                                                     type="button"
@@ -621,10 +700,14 @@ export default function GoldPricesComparator({
                                                         )
                                                     }
                                                     className="rounded-none"
-                                                    title="Calculer avec ce tarif"
+                                                    title={t(
+                                                        'gold_prices.action_calculate_title',
+                                                    )}
                                                 >
                                                     <Calculator className="size-3.5" />
-                                                    Calculer
+                                                    {t(
+                                                        'gold_prices.action_calculate',
+                                                    )}
                                                 </Button>
                                                 <Button
                                                     variant="outline"
@@ -635,7 +718,9 @@ export default function GoldPricesComparator({
                                                     <Link
                                                         href={`/stores/${row.store.slug}`}
                                                     >
-                                                        Boutique
+                                                        {t(
+                                                            'gold_prices.action_store',
+                                                        )}
                                                         <ExternalLink data-icon="inline-end" />
                                                     </Link>
                                                 </Button>

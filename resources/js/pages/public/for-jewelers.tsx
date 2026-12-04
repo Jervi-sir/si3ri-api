@@ -7,49 +7,49 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
 import PublicLayout from '@/layouts/PublicLayout';
 
-const PILLARS = [
-    {
-        icon: RefreshCw,
-        title: 'Tarifs automatiques indexés sur XAU/USD',
-        body: 'Définissez votre marge en pourcentage ou en DZD par carat et origine : Si3ri recalcule automatiquement vos prix à chaque variation du marché international.',
-    },
-    {
-        icon: Lock,
-        title: 'Taux USD/DZD strictement confidentiel',
-        body: 'Votre taux de change interne reste chiffré et privé dans votre espace bijoutier. Il n’est jamais exposé dans vos vitrines ni dans nos API publiques.',
-    },
-    {
-        icon: Calculator,
-        title: 'Catalogue bijoux au poids ou prix fixe',
-        body: 'Vos bijoux tarifés au poids s’actualisent automatiquement en fonction de votre prix de vente du gramme et de vos frais de façon.',
-    },
-    {
-        icon: ShieldCheck,
-        title: 'Badge Bijoutier Vérifié & Paiement SofizPay',
-        body: 'Gagnez la confiance des acheteurs dans votre wilaya et gérez vos abonnements mensuels en toute simplicité par carte CIB ou Edahabiya.',
-    },
-];
-
 export default function ForJewelers() {
+    const { t } = useTranslation();
+
+    const pillars = [
+        {
+            icon: RefreshCw,
+            title: t('for_jewelers.pillar_1_title'),
+            body: t('for_jewelers.pillar_1_body'),
+        },
+        {
+            icon: Lock,
+            title: t('for_jewelers.pillar_2_title'),
+            body: t('for_jewelers.pillar_2_body'),
+        },
+        {
+            icon: Calculator,
+            title: t('for_jewelers.pillar_3_title'),
+            body: t('for_jewelers.pillar_3_body'),
+        },
+        {
+            icon: ShieldCheck,
+            title: t('for_jewelers.pillar_4_title'),
+            body: t('for_jewelers.pillar_4_body'),
+        },
+    ];
+
     return (
         <PublicLayout>
-            <Head title="Pour les bijoutiers - Si3ri" />
+            <Head title={t('for_jewelers.head_title')} />
 
             <section className="border-b border-border bg-card">
                 <div className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8">
                     <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                        Si3ri pour les professionnels
+                        {t('for_jewelers.eyebrow')}
                     </span>
                     <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
-                        Digitalisez votre bijouterie sans changer vos habitudes
-                        métier.
+                        {t('for_jewelers.title')}
                     </h1>
                     <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                        Créez votre boutique en 2 minutes, configurez vos marges
-                        et apparaissez dans le comparateur algérien des
-                        bijoutiers vérifiés.
+                        {t('for_jewelers.subtitle')}
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
                         <Button
@@ -58,8 +58,11 @@ export default function ForJewelers() {
                             className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                         >
                             <Link href="/register">
-                                Créer mon espace bijoutier
-                                <ArrowRight data-icon="inline-end" />
+                                {t('for_jewelers.cta_register')}
+                                <ArrowRight
+                                    data-icon="inline-end"
+                                    className="rtl:rotate-180"
+                                />
                             </Link>
                         </Button>
                         <Button
@@ -68,7 +71,9 @@ export default function ForJewelers() {
                             asChild
                             className="rounded-none"
                         >
-                            <Link href="/pricing">Consulter les tarifs</Link>
+                            <Link href="/pricing">
+                                {t('for_jewelers.cta_pricing')}
+                            </Link>
                         </Button>
                     </div>
                 </div>
@@ -76,7 +81,7 @@ export default function ForJewelers() {
 
             <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
                 <div className="grid gap-6 md:grid-cols-2">
-                    {PILLARS.map((pillar) => {
+                    {pillars.map((pillar) => {
                         const Icon = pillar.icon;
 
                         return (

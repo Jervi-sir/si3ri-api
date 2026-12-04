@@ -5,6 +5,7 @@ import AlgeriaStoresMap, {
     type MapStoreItem,
 } from '@/components/algeria-stores-map';
 import { Badge } from '@/components/ui/badge';
+import { useTranslation } from '@/hooks/use-translation';
 import PublicLayout from '@/layouts/PublicLayout';
 import { formatDzd } from '@/lib/gold-math';
 import { WILAYAS } from '@/lib/wilayas';
@@ -16,6 +17,7 @@ export default function StoresDirectory({
     stores: MapStoreItem[];
     filters: { wilaya_code: string };
 }) {
+    const { t } = useTranslation();
     const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
     const [selectedStoreId, setSelectedStoreId] = useState<string | null>(
         stores[0]?.id ?? null,
@@ -23,16 +25,16 @@ export default function StoresDirectory({
 
     return (
         <PublicLayout>
-            <Head title="Bijoutiers vérifiés en Algérie - Si3ri" />
+            <Head title={t('stores_dir.head_title')} />
 
             <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
                 <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
                     <div>
                         <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                            Annuaire vérifié
+                            {t('stores_dir.eyebrow')}
                         </span>
                         <h1 className="mt-1 text-3xl font-bold tracking-tight">
-                            Bijoutiers partenaires en Algérie
+                            {t('stores_dir.title')}
                         </h1>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -47,7 +49,7 @@ export default function StoresDirectory({
                                 }`}
                             >
                                 <MapIcon className="size-3.5" />
-                                Carte + Liste
+                                {t('stores_dir.map_list_view')}
                             </button>
                             <button
                                 type="button"
@@ -59,7 +61,7 @@ export default function StoresDirectory({
                                 }`}
                             >
                                 <LayoutGrid className="size-3.5" />
-                                Grille
+                                {t('stores_dir.grid_view')}
                             </button>
                         </div>
 
@@ -77,7 +79,9 @@ export default function StoresDirectory({
                             }
                             className="h-9 border border-input bg-card px-3 text-sm"
                         >
-                            <option value="">Toutes les wilayas</option>
+                            <option value="">
+                                {t('stores_dir.all_wilayas')}
+                            </option>
                             {WILAYAS.map((w) => (
                                 <option key={w.code} value={w.code}>
                                     {w.code} - {w.name}
@@ -89,11 +93,11 @@ export default function StoresDirectory({
 
                 {stores.length === 0 ? (
                     <div className="border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-                        Aucun bijoutier vérifié trouvé dans cette wilaya.
+                        {t('stores_dir.empty')}
                     </div>
                 ) : viewMode === 'map' ? (
                     <div className="grid gap-6 lg:grid-cols-12">
-                        <div className="flex flex-col gap-3 lg:col-span-5 lg:max-h-[540px] lg:overflow-y-auto lg:pr-1">
+                        <div className="flex flex-col gap-3 lg:col-span-5 lg:max-h-[540px] lg:overflow-y-auto lg:pe-1">
                             {stores.map((store) => {
                                 const isSelected = store.id === selectedStoreId;
                                 return (
@@ -139,9 +143,11 @@ export default function StoresDirectory({
                                                     className="shrink-0 rounded-none border-primary/40 text-primary tabular-nums"
                                                 >
                                                     18k :{' '}
-                                                    {formatDzd(
-                                                        store.starting_price_18k,
-                                                    )}
+                                                    <span dir="ltr">
+                                                        {formatDzd(
+                                                            store.starting_price_18k,
+                                                        )}
+                                                    </span>
                                                 </Badge>
                                             )}
                                         </div>
@@ -152,18 +158,26 @@ export default function StoresDirectory({
                                         )}
                                         <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground tabular-nums">
                                             <span>
-                                                {store.gold_prices_count} tarifs
-                                                or · {store.products_count}{' '}
-                                                bijoux
+                                                {t(
+                                                    'stores_dir.rates_and_products',
+                                                    {
+                                                        rates: store.gold_prices_count,
+                                                        products:
+                                                            store.products_count,
+                                                    },
+                                                )}
                                             </span>
                                             <Link
                                                 href={`/stores/${store.slug}`}
                                                 onClick={(e) =>
                                                     e.stopPropagation()
                                                 }
-                                                className="font-semibold text-primary hover:underline"
+                                                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                                             >
-                                                Voir la boutique →
+                                                {t('stores_dir.view_store')}
+                                                <span className="inline-block rtl:rotate-180">
+                                                    →
+                                                </span>
                                             </Link>
                                         </div>
                                     </div>
@@ -207,10 +221,14 @@ export default function StoresDirectory({
                                 </div>
                                 <div className="mt-5 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground tabular-nums">
                                     <span>
-                                        {store.gold_prices_count} tarifs or
+                                        {t('stores_dir.rates_count', {
+                                            count: store.gold_prices_count,
+                                        })}
                                     </span>
                                     <span>
-                                        {store.products_count} bijoux publiés
+                                        {t('stores_dir.published_count', {
+                                            count: store.products_count,
+                                        })}
                                     </span>
                                 </div>
                             </Link>

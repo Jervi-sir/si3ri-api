@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/use-translation';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { compressImage } from '@/lib/compress-image';
 import { WILAYAS } from '@/lib/wilayas';
@@ -66,6 +67,7 @@ export default function StoreShow({
         ends_at: string;
     } | null;
 }) {
+    const { t, locale } = useTranslation();
     const [name, setName] = useState(store.name);
     const [description, setDescription] = useState(store.description ?? '');
     const [phone, setPhone] = useState(store.phone ?? '');
@@ -171,8 +173,13 @@ export default function StoreShow({
     }
 
     return (
-        <JewelerLayout store={store} title={`Vue d'ensemble - ${store.name}`}>
-            <Head title={`${store.name} - Tableau de bord Si3ri`} />
+        <JewelerLayout
+            store={store}
+            title={t('store_overview.layout_title', { store: store.name })}
+        >
+            <Head
+                title={t('store_overview.head_title', { store: store.name })}
+            />
 
             {/* Quick Action Cards */}
             <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -181,15 +188,15 @@ export default function StoreShow({
                     className="group flex flex-col justify-between border border-border bg-card p-5 transition-colors hover:border-primary"
                 >
                     <div className="flex items-center justify-between text-xs text-muted-foreground uppercase">
-                        <span>Tarifs Or (DZD)</span>
+                        <span>{t('store_overview.card_prices_title')}</span>
                         <Coins className="size-4 text-primary" />
                     </div>
                     <div className="mt-3 text-2xl font-bold tabular-nums">
                         {stats.gold_prices_count}
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline">
-                        Gérer les tarifs
-                        <ArrowRight className="size-3" />
+                        {t('store_overview.card_prices_cta')}
+                        <ArrowRight className="size-3 rtl:rotate-180" />
                     </div>
                 </Link>
 
@@ -200,15 +207,15 @@ export default function StoreShow({
                     className="group flex flex-col justify-between border border-border bg-card p-5 transition-colors hover:border-primary"
                 >
                     <div className="flex items-center justify-between text-xs text-muted-foreground uppercase">
-                        <span>Écran vitrine (TV)</span>
+                        <span>{t('store_overview.card_display_title')}</span>
                         <Monitor className="size-4 text-primary" />
                     </div>
                     <div className="mt-3 text-sm font-semibold">
-                        Affichage porte / magasin
+                        {t('store_overview.card_display_sub')}
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline">
-                        Ouvrir en plein écran
-                        <ArrowRight className="size-3" />
+                        {t('store_overview.card_display_cta')}
+                        <ArrowRight className="size-3 rtl:rotate-180" />
                     </div>
                 </a>
 
@@ -217,21 +224,26 @@ export default function StoreShow({
                     className="group flex flex-col justify-between border border-border bg-card p-5 transition-colors hover:border-primary"
                 >
                     <div className="flex items-center justify-between text-xs text-muted-foreground uppercase">
-                        <span>Catalogue bijoux</span>
+                        <span>{t('store_overview.card_catalog_title')}</span>
                         <Package className="size-4 text-primary" />
                     </div>
-                    <div className="mt-3 text-2xl font-bold tabular-nums">
+                    <div
+                        dir="ltr"
+                        className="mt-3 w-fit text-2xl font-bold tabular-nums"
+                    >
                         {stats.published_products_count} /{' '}
                         {stats.products_count}
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline">
-                        Gérer les bijoux
+                        {t('store_overview.card_catalog_cta')}
                         {stats.promoted_products_count !== undefined && (
                             <span className="text-muted-foreground">
-                                ({stats.promoted_products_count} en vedette)
+                                {t('store_overview.card_catalog_promoted', {
+                                    count: stats.promoted_products_count,
+                                })}
                             </span>
                         )}
-                        <ArrowRight className="size-3" />
+                        <ArrowRight className="size-3 rtl:rotate-180" />
                     </div>
                 </Link>
 
@@ -240,7 +252,7 @@ export default function StoreShow({
                     className="group flex flex-col justify-between border border-border bg-card p-5 transition-colors hover:border-primary"
                 >
                     <div className="flex items-center justify-between text-xs text-muted-foreground uppercase">
-                        <span>Statut &amp; Abonnement</span>
+                        <span>{t('store_overview.card_status_title')}</span>
                         <CreditCard className="size-4 text-primary" />
                     </div>
                     <div className="mt-3 flex items-center gap-2">
@@ -249,14 +261,21 @@ export default function StoreShow({
                         </Badge>
                         {store.is_published && (
                             <Badge variant="outline" className="rounded-none">
-                                Publiée
+                                {t('store_overview.published_badge')}
                             </Badge>
                         )}
                     </div>
                     <div className="mt-2 text-xs text-muted-foreground">
                         {active_subscription
-                            ? `${active_subscription.plan_name} · jusqu'au ${new Date(active_subscription.ends_at).toLocaleDateString('fr-FR')}`
-                            : 'Voir les abonnements'}
+                            ? t('store_overview.subscription_until', {
+                                  plan: active_subscription.plan_name ?? '-',
+                                  date: new Date(
+                                      active_subscription.ends_at,
+                                  ).toLocaleDateString(
+                                      locale === 'ar' ? 'ar-DZ' : 'fr-FR',
+                                  ),
+                              })
+                            : t('store_overview.view_subscriptions')}
                     </div>
                 </Link>
             </div>
@@ -267,11 +286,12 @@ export default function StoreShow({
                     <div>
                         <h2 className="flex items-center gap-2 text-base font-bold">
                             <Star className="size-4 text-primary" />
-                            Carrousel vitrine ({promoted_products.length})
+                            {t('store_overview.carousel_title', {
+                                count: promoted_products.length,
+                            })}
                         </h2>
                         <p className="text-xs text-muted-foreground">
-                            Bijoux mis en avant dans le carrousel principal de
-                            votre vitrine publique.
+                            {t('store_overview.carousel_subtitle')}
                         </p>
                     </div>
                     <Button
@@ -281,17 +301,22 @@ export default function StoreShow({
                         className="rounded-none"
                     >
                         <Link href={`/dashboard/stores/${store.id}/products`}>
-                            Gérer les produits mis en avant
-                            <ArrowRight data-icon="inline-end" />
+                            {t('store_overview.manage_promoted_btn')}
+                            <ArrowRight
+                                data-icon="inline-end"
+                                className="rtl:rotate-180"
+                            />
                         </Link>
                     </Button>
                 </div>
 
                 {promoted_products.length === 0 ? (
                     <div className="border border-dashed border-border bg-background p-6 text-center text-xs text-muted-foreground">
-                        Aucun bijou mis en avant pour le moment. Cochez{' '}
-                        <strong>Mettre en avant dans le carrousel</strong> lors
-                        de la création ou modification d&apos;un bijou.
+                        {t('store_overview.carousel_empty_prefix')}{' '}
+                        <strong>
+                            {t('store_overview.carousel_empty_strong')}
+                        </strong>{' '}
+                        {t('store_overview.carousel_empty_suffix')}
                     </div>
                 ) : (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -326,7 +351,7 @@ export default function StoreShow({
                                     size="icon"
                                     asChild
                                     className="size-8 shrink-0 rounded-none"
-                                    title="Modifier"
+                                    title={t('store_overview.edit_title')}
                                 >
                                     <Link
                                         href={`/dashboard/stores/${store.id}/products/${item.id}/edit`}
@@ -345,13 +370,13 @@ export default function StoreShow({
                 className="flex flex-col gap-5 border border-border bg-card p-6"
             >
                 <h2 className="text-base font-bold">
-                    Identité visuelle &amp; Informations de la bijouterie
+                    {t('store_overview.identity_heading')}
                 </h2>
 
                 {/* Logo & Cover Upload */}
                 <div className="grid gap-5 border-b border-border pb-6 md:grid-cols-12">
                     <div className="flex flex-col gap-2 md:col-span-4">
-                        <Label>Logo de la bijouterie</Label>
+                        <Label>{t('store_overview.logo_label')}</Label>
                         <div className="flex items-center gap-4">
                             <div className="relative size-24 shrink-0 overflow-hidden border border-border bg-secondary">
                                 {logoPreview ? (
@@ -368,8 +393,10 @@ export default function StoreShow({
                                                 setLogoPreview(null);
                                                 setRemoveLogo(true);
                                             }}
-                                            className="absolute top-1 right-1 bg-background/90 p-1 text-foreground hover:text-destructive"
-                                            title="Supprimer le logo"
+                                            className="absolute end-1 top-1 bg-background/90 p-1 text-foreground hover:text-destructive"
+                                            title={t(
+                                                'store_overview.remove_logo_title',
+                                            )}
                                         >
                                             <X className="size-3.5" />
                                         </button>
@@ -387,8 +414,8 @@ export default function StoreShow({
                                 >
                                     <ImagePlus className="size-4 text-primary" />
                                     {logoPreview
-                                        ? 'Changer le logo'
-                                        : 'Ajouter un logo'}
+                                        ? t('store_overview.change_logo')
+                                        : t('store_overview.add_logo')}
                                     <input
                                         id="store_logo"
                                         type="file"
@@ -404,7 +431,7 @@ export default function StoreShow({
                                     />
                                 </label>
                                 <span className="text-[11px] text-muted-foreground">
-                                    Carré recommandé (compressé auto)
+                                    {t('store_overview.logo_hint')}
                                 </span>
                             </div>
                         </div>
@@ -416,24 +443,24 @@ export default function StoreShow({
                     </div>
 
                     <div className="flex flex-col gap-2 md:col-span-8">
-                        <Label>
-                            Image de couverture (bannière de votre vitrine)
-                        </Label>
+                        <Label>{t('store_overview.cover_label')}</Label>
                         <div className="relative flex h-28 w-full items-center justify-center overflow-hidden border border-dashed border-border bg-background">
                             {coverPreview ? (
                                 <>
                                     <img
                                         src={coverPreview}
-                                        alt={`Couverture ${name}`}
+                                        alt={t('store_overview.cover_alt', {
+                                            store: name,
+                                        })}
                                         className="size-full object-cover"
                                     />
-                                    <div className="absolute right-2 bottom-2 flex items-center gap-1.5">
+                                    <div className="absolute end-2 bottom-2 flex items-center gap-1.5">
                                         <label
                                             htmlFor="store_cover"
                                             className="inline-flex cursor-pointer items-center gap-1.5 bg-background/90 px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-sm hover:text-primary"
                                         >
                                             <ImagePlus className="size-3.5" />
-                                            Changer
+                                            {t('store_overview.change_cover')}
                                         </label>
                                         <button
                                             type="button"
@@ -443,7 +470,9 @@ export default function StoreShow({
                                                 setRemoveCover(true);
                                             }}
                                             className="bg-background/90 p-1.5 text-foreground shadow-sm hover:text-destructive"
-                                            title="Supprimer la couverture"
+                                            title={t(
+                                                'store_overview.remove_cover_title',
+                                            )}
                                         >
                                             <X className="size-3.5" />
                                         </button>
@@ -456,11 +485,10 @@ export default function StoreShow({
                                 >
                                     <ImagePlus className="size-5 text-primary" />
                                     <span className="text-xs font-medium">
-                                        Ajouter une photo de couverture de votre
-                                        boutique
+                                        {t('store_overview.add_cover_title')}
                                     </span>
                                     <span className="text-[11px] text-muted-foreground">
-                                        Format paysage recommandé (16:5)
+                                        {t('store_overview.cover_hint')}
                                     </span>
                                 </label>
                             )}
@@ -486,7 +514,9 @@ export default function StoreShow({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="name">Nom</Label>
+                        <Label htmlFor="name">
+                            {t('store_overview.name_label')}
+                        </Label>
                         <Input
                             id="name"
                             value={name}
@@ -500,7 +530,9 @@ export default function StoreShow({
                         )}
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="wilaya_code">Wilaya</Label>
+                        <Label htmlFor="wilaya_code">
+                            {t('store_overview.wilaya_label')}
+                        </Label>
                         <select
                             id="wilaya_code"
                             value={wilayaCode}
@@ -515,19 +547,25 @@ export default function StoreShow({
                         </select>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="phone">Téléphone</Label>
+                        <Label htmlFor="phone">
+                            {t('store_overview.phone_label')}
+                        </Label>
                         <Input
                             id="phone"
+                            dir="ltr"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             className="rounded-none"
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="email">Email public</Label>
+                        <Label htmlFor="email">
+                            {t('store_overview.email_label')}
+                        </Label>
                         <Input
                             id="email"
                             type="email"
+                            dir="ltr"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="rounded-none"
@@ -535,7 +573,9 @@ export default function StoreShow({
                     </div>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="address">Adresse</Label>
+                    <Label htmlFor="address">
+                        {t('store_overview.address_label')}
+                    </Label>
                     <Input
                         id="address"
                         value={address}
@@ -544,7 +584,9 @@ export default function StoreShow({
                     />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="description">Description</Label>
+                    <Label htmlFor="description">
+                        {t('store_overview.description_label')}
+                    </Label>
                     <Textarea
                         id="description"
                         value={description}
@@ -554,7 +596,7 @@ export default function StoreShow({
 
                 {/* Exact GPS Location Picker */}
                 <div className="flex flex-col gap-2 border-t border-border pt-5">
-                    <Label>Position GPS exacte sur la carte</Label>
+                    <Label>{t('store_overview.gps_label')}</Label>
                     <StoreLocationPicker
                         wilayaCode={wilayaCode}
                         latitude={latitude}
@@ -574,9 +616,9 @@ export default function StoreShow({
                         onChange={(e) => setIsPublished(e.target.checked)}
                     />
                     <span>
-                        Rendre la vitrine visible publiquement
+                        {t('store_overview.publish_checkbox')}
                         {!store.can_be_published &&
-                            ' (disponible une fois validée par un administrateur)'}
+                            t('store_overview.publish_pending_note')}
                     </span>
                 </label>
 
@@ -587,8 +629,8 @@ export default function StoreShow({
                         className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                     >
                         {compressing
-                            ? 'Compression des images…'
-                            : 'Enregistrer les modifications'}
+                            ? t('store_overview.compressing_btn')
+                            : t('store_overview.save_btn')}
                     </Button>
                 </div>
             </form>

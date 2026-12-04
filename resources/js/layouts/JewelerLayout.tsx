@@ -17,6 +17,7 @@ import {
     Sun,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import LanguageSwitcher from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -25,6 +26,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { useAppearance } from '@/hooks/use-appearance';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface StoreContext {
     id: string;
@@ -59,38 +61,39 @@ export default function JewelerLayout({
     const page = usePage<SharedProps>();
     const user = page.props.auth?.user;
     const { resolvedAppearance, updateAppearance } = useAppearance();
+    const { t } = useTranslation();
     const [mobileOpen, setMobileOpen] = useState(false);
 
     const storeLinks = store
         ? [
               {
                   href: `/dashboard/stores/${store.id}`,
-                  label: "Vue d'ensemble",
+                  label: t('dashboard.overview'),
                   icon: LayoutDashboard,
               },
               {
                   href: `/dashboard/stores/${store.id}/gold-prices`,
-                  label: 'Tarifs Or (DZD)',
+                  label: t('dashboard.gold_prices'),
                   icon: Coins,
               },
               {
                   href: `/dashboard/stores/${store.id}/market`,
-                  label: 'Marché XAU/USD',
+                  label: t('dashboard.market'),
                   icon: LineChart,
               },
               {
                   href: `/dashboard/stores/${store.id}/gold-prices/history`,
-                  label: 'Historique prix',
+                  label: t('dashboard.price_history'),
                   icon: History,
               },
               {
                   href: `/dashboard/stores/${store.id}/products`,
-                  label: 'Catalogue bijoux',
+                  label: t('dashboard.products'),
                   icon: Package,
               },
               {
                   href: `/dashboard/stores/${store.id}/subscription`,
-                  label: 'Abonnement',
+                  label: t('dashboard.subscription'),
                   icon: CreditCard,
               },
           ]
@@ -259,6 +262,7 @@ export default function JewelerLayout({
                         </h1>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
+                        <LanguageSwitcher />
                         <Button
                             type="button"
                             variant="outline"
@@ -271,7 +275,7 @@ export default function JewelerLayout({
                                 )
                             }
                             className="rounded-none"
-                            title="Changer le thème"
+                            title={t('common.theme_toggle')}
                         >
                             <Sun className="hidden size-4 dark:block" />
                             <Moon className="size-4 dark:hidden" />
@@ -282,7 +286,7 @@ export default function JewelerLayout({
                             asChild
                             className="hidden rounded-none sm:inline-flex"
                         >
-                            <Link href="/">Site public</Link>
+                            <Link href="/">{t('dashboard.public_site')}</Link>
                         </Button>
                     </div>
                 </header>

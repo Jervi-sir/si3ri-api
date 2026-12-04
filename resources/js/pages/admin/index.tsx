@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { RefreshCw } from 'lucide-react';
+import { History, RefreshCw } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -102,15 +102,32 @@ export default function AdminConsole({
                                 : '-'}
                         </div>
                     </div>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => router.post('/admin/gold/sync')}
-                        className="mt-3 rounded-none"
-                    >
-                        <RefreshCw data-icon="inline-start" />
-                        Synchroniser maintenant
-                    </Button>
+                    <div className="mt-3 flex flex-col gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => router.post('/admin/gold/sync')}
+                            className="rounded-none"
+                        >
+                            <RefreshCw data-icon="inline-start" />
+                            Synchroniser maintenant
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                router.post('/admin/gold/history/import', {
+                                    days: 90,
+                                    group_by: 'day',
+                                    aggregation: 'max',
+                                })
+                            }
+                            className="rounded-none"
+                        >
+                            <History data-icon="inline-start" />
+                            Importer historique (90j)
+                        </Button>
+                    </div>
                 </div>
             </div>
 

@@ -4,6 +4,9 @@ import {
     ColorType,
     createChart,
     LineStyle,
+    type IChartApi,
+    type IPriceLine,
+    type ISeriesApi,
     type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +30,9 @@ export default function GoldPriceChart({
     allowCandles = true,
     showHighLowLines = true,
     emptyMessage = 'Pas encore assez de points sur cet intervalle.',
+    hasMoreHistory = false,
+    onLoadMoreHistory,
+    resetKey,
 }: {
     points: ChartPoint[];
     currency?: 'USD' | 'DZD';
@@ -34,6 +40,9 @@ export default function GoldPriceChart({
     allowCandles?: boolean;
     showHighLowLines?: boolean;
     emptyMessage?: string;
+    hasMoreHistory?: boolean;
+    onLoadMoreHistory?: () => void;
+    resetKey?: string;
 }) {
     const [chartMode, setChartMode] = useState<'area' | 'candles'>('area');
     const [hovered, setHovered] = useState<{
@@ -41,7 +50,30 @@ export default function GoldPriceChart({
         time: number;
     } | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
+    const chartRef = useRef<IChartApi | null>(null);
+    const seriesRef = useRef<ISeriesApi<'Area' | 'Candlestick'> | null>(null);
+    const priceLinesRef = useRef<IPriceLine[]>([]);
+    const didFitRef = useRef<boolean>(false);
+    const hasMoreRef = useRef<boolean>(hasMoreHistory);
+    const onLoadMoreRef = useRef(onLoadMoreHistory);
     const { resolvedAppearance } = useAppearance();
+
+    hasMoreRef.current = hasMoreHistory;
+    onLoadMoreRef.current = onLoadMoreHistory;
+
+    const useCandles = useMemo(
+        () =>
+            allowCandles &&
+            chartMode === 'candles' &&
+            points.every(
+                (p) =>
+                    p.open !== undefined &&
+                    p.high !== undefined &&
+                    p.low !== undefined &&
+                    p.close !== undefined,
+            ),
+        [allowCandles, chartMode, points],
+    );
 
     const stats = useMemo(() => {
         if (points.length === 0) {
@@ -60,9 +92,15 @@ export default function GoldPriceChart({
     const formatPrice = (val: number) =>
         currency === 'DZD' ? formatDzd(val) : formatUsd(val, 2);
 
+    // Reset initial fit when switching interval/dataset
+    useEffect(() => {
+        didFitRef.current = false;
+    }, [resetKey]);
+
+    // Create chart instance only when layout/mode/theme changes
     useEffect(() => {
         const el = containerRef.current;
-        if (!el || points.length === 0) {
+        if (!el) {
             return;
         }
 
@@ -90,17 +128,6 @@ export default function GoldPriceChart({
             },
         });
 
-        const useCandles =
-            allowCandles &&
-            chartMode === 'candles' &&
-            points.every(
-                (p) =>
-                    p.open !== undefined &&
-                    p.high !== undefined &&
-                    p.low !== undefined &&
-                    p.close !== undefined,
-            );
-
         const series = useCandles
             ? chart.addSeries(CandlestickSeries, {
                   upColor: '#15803D',
@@ -115,6 +142,61 @@ export default function GoldPriceChart({
                   bottomColor: 'rgba(184, 149, 69, 0.02)',
                   lineWidth: 2,
               });
+
+        chartRef.current = chart;
+        seriesRef.current = series;
+        priceLinesRef.current = [];
+        didFitRef.current = false;
+
+        chart.subscribeCrosshairMove((param) => {
+            if (!param.time || !param.seriesData) {
+                setHovered(null);
+                return;
+            }
+            const data = param.seriesData.get(series) as
+                | { value?: number; close?: number }
+                | undefined;
+            const val = data?.value ?? data?.close;
+            if (typeof val === 'number' && typeof param.time === 'number') {
+                setHovered({ value: val, time: param.time });
+            } else {
+                setHovered(null);
+            }
+        });
+
+        chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+            if (
+                range !== null &&
+                range.from < 5 &&
+                hasMoreRef.current &&
+                onLoadMoreRef.current
+            ) {
+                onLoadMoreRef.current();
+            }
+        });
+
+        const handleResize = () => {
+            chart.applyOptions({ width: el.clientWidth });
+        };
+
+        window.addEventListener('resize', handleResize);
+
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            chart.remove();
+            chartRef.current = null;
+            seriesRef.current = null;
+            priceLinesRef.current = [];
+        };
+    }, [useCandles, height, resolvedAppearance]);
+
+    // Update series data smoothly without recreating the chart
+    useEffect(() => {
+        const chart = chartRef.current;
+        const series = seriesRef.current;
+        if (!chart || !series || points.length === 0) {
+            return;
+        }
 
         if (useCandles) {
             series.setData(
@@ -135,73 +217,37 @@ export default function GoldPriceChart({
             );
         }
 
+        for (const line of priceLinesRef.current) {
+            series.removePriceLine(line);
+        }
+        priceLinesRef.current = [];
+
         if (showHighLowLines && stats && points.length > 1) {
-            series.createPriceLine({
-                price: stats.high,
-                color: '#15803D',
-                lineWidth: 1,
-                lineStyle: LineStyle.Dashed,
-                axisLabelVisible: true,
-                title: 'Max',
-            });
-            series.createPriceLine({
-                price: stats.low,
-                color: '#DC2626',
-                lineWidth: 1,
-                lineStyle: LineStyle.Dashed,
-                axisLabelVisible: true,
-                title: 'Min',
-            });
+            priceLinesRef.current.push(
+                series.createPriceLine({
+                    price: stats.high,
+                    color: '#15803D',
+                    lineWidth: 1,
+                    lineStyle: LineStyle.Dashed,
+                    axisLabelVisible: true,
+                    title: 'Max',
+                }),
+                series.createPriceLine({
+                    price: stats.low,
+                    color: '#DC2626',
+                    lineWidth: 1,
+                    lineStyle: LineStyle.Dashed,
+                    axisLabelVisible: true,
+                    title: 'Min',
+                }),
+            );
         }
 
-        chart.subscribeCrosshairMove((param) => {
-            if (!param.time || !param.seriesData) {
-                setHovered(null);
-                return;
-            }
-            const data = param.seriesData.get(series) as
-                | { value?: number; close?: number }
-                | undefined;
-            const val = data?.value ?? data?.close;
-            if (typeof val === 'number' && typeof param.time === 'number') {
-                setHovered({ value: val, time: param.time });
-            } else {
-                setHovered(null);
-            }
-        });
-
-        chart.timeScale().fitContent();
-
-        const handleResize = () => {
-            chart.applyOptions({ width: el.clientWidth });
-        };
-
-        window.addEventListener('resize', handleResize);
-
-        return () => {
-            window.removeEventListener('resize', handleResize);
-            chart.remove();
-        };
-    }, [
-        points,
-        chartMode,
-        allowCandles,
-        showHighLowLines,
-        height,
-        resolvedAppearance,
-        stats,
-    ]);
-
-    if (points.length === 0) {
-        return (
-            <div
-                style={{ height }}
-                className="flex items-center justify-center text-sm text-muted-foreground"
-            >
-                {emptyMessage}
-            </div>
-        );
-    }
+        if (!didFitRef.current) {
+            chart.timeScale().fitContent();
+            didFitRef.current = true;
+        }
+    }, [points, useCandles, showHighLowLines, stats]);
 
     const isPositive = (stats?.changePct ?? 0) >= 0;
 
@@ -272,7 +318,20 @@ export default function GoldPriceChart({
                 )}
             </div>
 
-            <div ref={containerRef} className="w-full" />
+            <div className="relative w-full">
+                <div
+                    ref={containerRef}
+                    className={`w-full ${points.length === 0 ? 'hidden' : ''}`}
+                />
+                {points.length === 0 && (
+                    <div
+                        style={{ height }}
+                        className="flex items-center justify-center text-sm text-muted-foreground"
+                    >
+                        {emptyMessage}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

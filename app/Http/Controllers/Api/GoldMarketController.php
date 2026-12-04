@@ -13,6 +13,8 @@ use App\Support\GoldMath;
 use App\Support\Wilayas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class GoldMarketController extends Controller
 {
@@ -30,9 +32,26 @@ class GoldMarketController extends Controller
     public function latest(): JsonResponse
     {
         $threshold = (int) config('si3ri.gold_api.staleness_threshold_seconds', 300);
-        $snapshot = GoldPriceSnapshot::latestSnapshot();
+        $version = GoldPriceSnapshot::marketCacheVersion();
 
-        if ($snapshot === null) {
+        $cached = Cache::remember("gold_market:v{$version}:latest", 300, function (): ?array {
+            $snapshot = GoldPriceSnapshot::latestSnapshot();
+
+            if ($snapshot === null) {
+                return null;
+            }
+
+            return [
+                'id' => $snapshot->id,
+                'source' => $snapshot->source,
+                'price_usd_per_ounce' => (string) $snapshot->price_usd_per_ounce,
+                'quoted_at' => $snapshot->quoted_at->toIso8601String(),
+                'quoted_at_ts' => $snapshot->quoted_at->getTimestamp(),
+                'usd_per_gram' => GoldMath::allPuritiesUsdPerGram((string) $snapshot->price_usd_per_ounce),
+            ];
+        });
+
+        if ($cached === null) {
             return response()->json([
                 'snapshot' => null,
                 'is_stale' => true,
@@ -41,19 +60,19 @@ class GoldMarketController extends Controller
             ]);
         }
 
-        $ageSeconds = max(0, (int) $snapshot->quoted_at->diffInSeconds(now()));
+        $ageSeconds = max(0, now()->getTimestamp() - (int) $cached['quoted_at_ts']);
 
         return response()->json([
             'snapshot' => [
-                'id' => $snapshot->id,
-                'source' => $snapshot->source,
-                'price_usd_per_ounce' => (string) $snapshot->price_usd_per_ounce,
-                'quoted_at' => $snapshot->quoted_at->toIso8601String(),
+                'id' => $cached['id'],
+                'source' => $cached['source'],
+                'price_usd_per_ounce' => $cached['price_usd_per_ounce'],
+                'quoted_at' => $cached['quoted_at'],
                 'age_seconds' => $ageSeconds,
             ],
             'is_stale' => $ageSeconds > $threshold,
             'staleness_threshold_seconds' => $threshold,
-            'usd_per_gram' => GoldMath::allPuritiesUsdPerGram((string) $snapshot->price_usd_per_ounce),
+            'usd_per_gram' => $cached['usd_per_gram'],
         ]);
     }
 
@@ -77,78 +96,231 @@ class GoldMarketController extends Controller
             $interval = '1h';
         }
 
-        $since = match ($interval) {
-            '1m' => now()->subHours(2),
-            '5m' => now()->subHours(6),
-            '15m' => now()->subHours(24),
-            '1h' => now()->subDays(7),
-            '1d' => now()->subDays(90),
-        };
+        $before = $request->filled('before') ? max(1, $request->integer('before')) : null;
+        $version = GoldPriceSnapshot::marketCacheVersion();
+        $cacheKey = $before !== null
+            ? "gold_market:v{$version}:history:{$interval}:before:{$before}"
+            : "gold_market:v{$version}:history:{$interval}:latest";
+        $ttl = $before !== null ? 300 : 30;
 
-        $bucketSeconds = match ($interval) {
-            '1m' => 60,
-            '5m' => 300,
-            '15m' => 900,
-            '1h' => 3600,
-            '1d' => 86400,
-        };
+        $payload = Cache::remember($cacheKey, $ttl, function () use ($interval, $before): array {
+            $end = $before !== null ? Carbon::createFromTimestamp($before, 'UTC') : now();
 
-        $snapshots = GoldPriceSnapshot::query()
-            ->where('quoted_at', '>=', $since)
-            ->orderBy('quoted_at')
-            ->get();
+            $since = match ($interval) {
+                '1m' => $end->copy()->subHours(6),
+                '5m' => $end->copy()->subHours(24),
+                '15m' => $end->copy()->subDays(3),
+                '1h' => $end->copy()->subDays(14),
+                '1d' => $end->copy()->subDays(180),
+            };
 
-        $buckets = [];
-        foreach ($snapshots as $snap) {
-            $ts = $snap->quoted_at->getTimestamp();
-            $bucketKey = intdiv($ts, $bucketSeconds) * $bucketSeconds;
-            $val = (float) $snap->price_usd_per_ounce;
+            $bucketSeconds = match ($interval) {
+                '1m' => 60,
+                '5m' => 300,
+                '15m' => 900,
+                '1h' => 3600,
+                '1d' => 86400,
+            };
 
-            if (! isset($buckets[$bucketKey])) {
-                $buckets[$bucketKey] = [
-                    'time' => $bucketKey,
-                    'value' => $val,
-                    'open' => $val,
-                    'high' => $val,
-                    'low' => $val,
-                    'close' => $val,
-                    'price_usd_per_ounce' => (string) $snap->price_usd_per_ounce,
-                    'quoted_at' => $snap->quoted_at->toIso8601String(),
-                ];
-            } else {
-                $buckets[$bucketKey]['high'] = max($buckets[$bucketKey]['high'], $val);
-                $buckets[$bucketKey]['low'] = min($buckets[$bucketKey]['low'], $val);
-                $buckets[$bucketKey]['close'] = $val;
-                $buckets[$bucketKey]['value'] = $val;
-                $buckets[$bucketKey]['price_usd_per_ounce'] = (string) $snap->price_usd_per_ounce;
-                $buckets[$bucketKey]['quoted_at'] = $snap->quoted_at->toIso8601String();
+            $query = GoldPriceSnapshot::query()
+                ->where('quoted_at', '>=', $since);
+
+            if ($before !== null) {
+                $query->where('quoted_at', '<', $end);
             }
-        }
 
-        $points = array_values($buckets);
-        $summary = null;
+            $snapshots = $query
+                ->orderBy('quoted_at')
+                ->get();
 
-        if ($points !== []) {
-            $firstOpen = $points[0]['open'];
-            $lastClose = $points[array_key_last($points)]['close'];
-            $high = max(array_column($points, 'high'));
-            $low = min(array_column($points, 'low'));
-            $changePct = $firstOpen > 0
-                ? round((($lastClose - $firstOpen) / $firstOpen) * 100, 2)
-                : 0.0;
+            $buckets = [];
+            foreach ($snapshots as $snap) {
+                $ts = $snap->quoted_at->getTimestamp();
+                $bucketKey = intdiv($ts, $bucketSeconds) * $bucketSeconds;
+                $val = (float) $snap->price_usd_per_ounce;
 
-            $summary = [
-                'high' => $high,
-                'low' => $low,
-                'change_pct' => $changePct,
+                if (! isset($buckets[$bucketKey])) {
+                    $buckets[$bucketKey] = [
+                        'time' => $bucketKey,
+                        'value' => $val,
+                        'open' => $val,
+                        'high' => $val,
+                        'low' => $val,
+                        'close' => $val,
+                        'price_usd_per_ounce' => (string) $snap->price_usd_per_ounce,
+                        'quoted_at' => $snap->quoted_at->toIso8601String(),
+                    ];
+                } else {
+                    $buckets[$bucketKey]['high'] = max($buckets[$bucketKey]['high'], $val);
+                    $buckets[$bucketKey]['low'] = min($buckets[$bucketKey]['low'], $val);
+                    $buckets[$bucketKey]['close'] = $val;
+                    $buckets[$bucketKey]['value'] = $val;
+                    $buckets[$bucketKey]['price_usd_per_ounce'] = (string) $snap->price_usd_per_ounce;
+                    $buckets[$bucketKey]['quoted_at'] = $snap->quoted_at->toIso8601String();
+                }
+            }
+
+            $points = array_values($buckets);
+            $summary = null;
+
+            if ($points !== []) {
+                $firstOpen = $points[0]['open'];
+                $lastClose = $points[array_key_last($points)]['close'];
+                $high = max(array_column($points, 'high'));
+                $low = min(array_column($points, 'low'));
+                $changePct = $firstOpen > 0
+                    ? round((($lastClose - $firstOpen) / $firstOpen) * 100, 2)
+                    : 0.0;
+
+                $summary = [
+                    'high' => $high,
+                    'low' => $low,
+                    'change_pct' => $changePct,
+                ];
+            }
+
+            $hasMore = GoldPriceSnapshot::query()
+                ->where('quoted_at', '<', $since)
+                ->exists();
+
+            return [
+                'interval' => $interval,
+                'points' => $points,
+                'summary' => $summary,
+                'has_more' => $hasMore,
+            ];
+        });
+
+        return response()->json($payload);
+    }
+
+    /**
+     * Paginated & pollable feed of saved XAU/USD snapshots from the database.
+     */
+    public function snapshots(Request $request): JsonResponse
+    {
+        $perPage = max(5, min(50, $request->integer('per_page', 15)));
+        $page = max(1, $request->integer('page', 1));
+        $afterId = $request->filled('after_id') ? max(0, $request->integer('after_id')) : null;
+
+        return response()->json(self::buildSnapshotFeed($perPage, $page, $afterId));
+    }
+
+    /**
+     * Build a paginated or incremental snapshot feed from PostgreSQL.
+     *
+     * @return array<string, mixed>
+     */
+    public static function buildSnapshotFeed(int $perPage = 15, int $page = 1, ?int $afterId = null): array
+    {
+        $version = GoldPriceSnapshot::marketCacheVersion();
+        $isIncremental = $afterId !== null && $afterId > 0;
+        $cacheKey = $isIncremental
+            ? "gold_market:v{$version}:snapshots:after:{$afterId}:per:{$perPage}"
+            : "gold_market:v{$version}:snapshots:page:{$page}:per:{$perPage}";
+        $ttl = $isIncremental ? 30 : 60;
+
+        return Cache::remember($cacheKey, $ttl, function () use ($perPage, $page, $afterId, $isIncremental): array {
+            $baseQuery = GoldPriceSnapshot::query()
+                ->orderByDesc('quoted_at')
+                ->orderByDesc('id');
+
+            if ($isIncremental) {
+                $anchor = GoldPriceSnapshot::query()->find($afterId);
+
+                if ($anchor === null) {
+                    $rows = collect();
+                } else {
+                    $rows = (clone $baseQuery)
+                        ->where(function ($query) use ($anchor): void {
+                            $query->where('quoted_at', '>', $anchor->quoted_at)
+                                ->orWhere(function ($sub) use ($anchor): void {
+                                    $sub->where('quoted_at', '=', $anchor->quoted_at)
+                                        ->where('id', '>', $anchor->id);
+                                });
+                        })
+                        ->limit($perPage)
+                        ->get();
+                }
+
+                $olderNeighbor = $rows->isNotEmpty()
+                    ? self::findOlderNeighbor($rows->last())
+                    : null;
+
+                return [
+                    'items' => self::formatSnapshotFeedItems($rows->all(), $olderNeighbor),
+                    'total' => GoldPriceSnapshot::query()->count(),
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'has_more' => false,
+                    'next_page' => null,
+                ];
+            }
+
+            $paginator = $baseQuery->paginate($perPage, ['*'], 'page', $page);
+            $rows = $paginator->items();
+            $lastRow = $rows !== [] ? $rows[array_key_last($rows)] : null;
+            $olderNeighbor = $lastRow instanceof GoldPriceSnapshot
+                ? self::findOlderNeighbor($lastRow)
+                : null;
+
+            return [
+                'items' => self::formatSnapshotFeedItems($rows, $olderNeighbor),
+                'total' => $paginator->total(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'has_more' => $paginator->hasMorePages(),
+                'next_page' => $paginator->hasMorePages() ? $paginator->currentPage() + 1 : null,
+            ];
+        });
+    }
+
+    private static function findOlderNeighbor(GoldPriceSnapshot $snapshot): ?GoldPriceSnapshot
+    {
+        return GoldPriceSnapshot::query()
+            ->where(function ($query) use ($snapshot): void {
+                $query->where('quoted_at', '<', $snapshot->quoted_at)
+                    ->orWhere(function ($sub) use ($snapshot): void {
+                        $sub->where('quoted_at', '=', $snapshot->quoted_at)
+                            ->where('id', '<', $snapshot->id);
+                    });
+            })
+            ->orderByDesc('quoted_at')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * @param  array<int, GoldPriceSnapshot>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private static function formatSnapshotFeedItems(array $rows, ?GoldPriceSnapshot $olderNeighbor): array
+    {
+        $items = [];
+        $count = count($rows);
+
+        foreach ($rows as $index => $snapshot) {
+            $previous = $index + 1 < $count ? $rows[$index + 1] : $olderNeighbor;
+            $currentPrice = (float) $snapshot->price_usd_per_ounce;
+            $prevPrice = $previous !== null ? (float) $previous->price_usd_per_ounce : null;
+
+            $deltaUsd = $prevPrice !== null ? round($currentPrice - $prevPrice, 2) : null;
+            $deltaPct = ($prevPrice !== null && $prevPrice > 0)
+                ? round((($currentPrice - $prevPrice) / $prevPrice) * 100, 3)
+                : null;
+
+            $items[] = [
+                'id' => $snapshot->id,
+                'source' => $snapshot->source,
+                'price_usd_per_ounce' => (string) $snapshot->price_usd_per_ounce,
+                'quoted_at' => $snapshot->quoted_at->toIso8601String(),
+                'delta_usd' => $deltaUsd,
+                'delta_pct' => $deltaPct,
+                'usd_per_gram' => GoldMath::allPuritiesUsdPerGram((string) $snapshot->price_usd_per_ounce),
             ];
         }
 
-        return response()->json([
-            'interval' => $interval,
-            'points' => $points,
-            'summary' => $summary,
-        ]);
+        return $items;
     }
 
     /**

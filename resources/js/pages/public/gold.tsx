@@ -1,5 +1,5 @@
 import { Head, Link, useHttp } from '@inertiajs/react';
-import { Calculator, LineChart, RefreshCw } from 'lucide-react';
+import { Activity, Calculator, LineChart, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout';
 import {
     formatUsd,
@@ -33,8 +35,15 @@ export default function GoldTracker({
 }: {
     market: MarketData | null;
 }) {
+    const { t, locale } = useTranslation();
     const [market, setMarket] = useState<MarketData | null>(initialMarket);
     const { get, processing } = useHttp({});
+
+    const purityLabel = (purity: GoldPurity): string => {
+        return (
+            t(`gold.karat_${purity}` as TranslationKey) || PURITY_LABELS[purity]
+        );
+    };
 
     function refreshSpot() {
         void get('/api/gold/latest', {
@@ -61,21 +70,19 @@ export default function GoldTracker({
 
     return (
         <PublicLayout>
-            <Head title="Cours de l'or en direct (XAU/USD) - Si3ri" />
+            <Head title={t('gold_tracker.head_title')} />
 
             <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
                 <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
                     <div>
                         <span className="text-xs font-semibold tracking-wider text-primary uppercase">
-                            Marché mondial · XAU/USD
+                            {t('gold_tracker.eyebrow')}
                         </span>
                         <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-                            Cours international de l&apos;or en direct
+                            {t('gold_tracker.title')}
                         </h1>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Prix spot de l&apos;once troy (31,1034768 g) et
-                            équivalents théoriques en USD par gramme pour chaque
-                            titre.
+                            {t('gold_tracker.subtitle')}
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -89,12 +96,18 @@ export default function GoldTracker({
                                 data-icon="inline-start"
                                 className={processing ? 'animate-spin' : ''}
                             />
-                            Actualiser
+                            {t('gold_tracker.refresh')}
+                        </Button>
+                        <Button asChild variant="outline" className="rounded-none">
+                            <Link href="/gold/live">
+                                <Activity data-icon="inline-start" />
+                                {t('gold_live.live_badge')}
+                            </Link>
                         </Button>
                         <Button asChild className="rounded-none">
                             <Link href="/gold/history">
                                 <LineChart data-icon="inline-start" />
-                                Graphique historique
+                                {t('gold_tracker.history_link')}
                             </Link>
                         </Button>
                     </div>
@@ -105,39 +118,51 @@ export default function GoldTracker({
                     <div className="border border-border bg-card p-6 md:col-span-2">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                Once Troy (XAU/USD)
+                                {t('gold_tracker.ounce_label')}
                             </span>
                             {market?.is_stale ? (
                                 <Badge
                                     variant="destructive"
                                     className="rounded-none"
                                 >
-                                    Données différées
+                                    {t('gold_tracker.badge_stale')}
                                 </Badge>
                             ) : (
                                 <Badge className="rounded-none bg-[#15803D] text-white">
-                                    En direct
+                                    {t('gold_tracker.badge_live')}
                                 </Badge>
                             )}
                         </div>
-                        <div className="mt-3 text-4xl font-bold tabular-nums sm:text-5xl">
+                        <div
+                            dir="ltr"
+                            className="mt-3 w-fit text-4xl font-bold tabular-nums sm:text-5xl"
+                        >
                             {market
                                 ? formatUsd(market.price_usd_per_ounce, 2)
                                 : '-'}
                         </div>
                         <div className="mt-2 text-xs text-muted-foreground">
                             {market
-                                ? `Dernière cotation : ${new Date(market.quoted_at).toLocaleString('fr-FR')}`
-                                : 'Aucune cotation disponible.'}
+                                ? t('gold_tracker.last_quote', {
+                                      date: new Date(
+                                          market.quoted_at,
+                                      ).toLocaleString(
+                                          locale === 'ar' ? 'ar-DZ' : 'fr-FR',
+                                      ),
+                                  })
+                                : t('gold_tracker.no_quote')}
                         </div>
                     </div>
 
                     <div className="flex flex-col justify-between border border-border bg-card p-6">
                         <div>
                             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                Gramme 24 carats (999‰)
+                                {t('gold_tracker.gram_24k_label')}
                             </span>
-                            <div className="mt-3 text-3xl font-bold tabular-nums">
+                            <div
+                                dir="ltr"
+                                className="mt-3 w-fit text-3xl font-bold tabular-nums"
+                            >
                                 {market?.usd_per_gram?.['24k']
                                     ? formatUsd(market.usd_per_gram['24k'], 4)
                                     : '-'}
@@ -150,7 +175,7 @@ export default function GoldTracker({
                         >
                             <Link href="/gold/calculator">
                                 <Calculator data-icon="inline-start" />
-                                Ouvrir le calculateur
+                                {t('gold_tracker.open_calculator')}
                             </Link>
                         </Button>
                     </div>
@@ -161,13 +186,17 @@ export default function GoldTracker({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Titre / Carat</TableHead>
-                                <TableHead>Pureté</TableHead>
-                                <TableHead className="text-right">
-                                    Prix théorique (USD / g)
+                                <TableHead>
+                                    {t('gold_tracker.col_carat')}
                                 </TableHead>
-                                <TableHead className="text-right">
-                                    10 grammes (USD)
+                                <TableHead>
+                                    {t('gold_tracker.col_purity')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('gold_tracker.col_theoretical_price')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('gold_tracker.col_ten_grams')}
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -181,21 +210,30 @@ export default function GoldTracker({
                                 return (
                                     <TableRow key={purity}>
                                         <TableCell className="font-semibold">
-                                            {PURITY_LABELS[purity]}
+                                            {purityLabel(purity)}
                                         </TableCell>
-                                        <TableCell className="text-muted-foreground tabular-nums">
+                                        <TableCell
+                                            dir="ltr"
+                                            className="text-start text-muted-foreground tabular-nums"
+                                        >
                                             {(
                                                 (PURITY_KARATS[purity] / 24) *
                                                 100
                                             ).toFixed(2)}{' '}
                                             %
                                         </TableCell>
-                                        <TableCell className="text-right font-bold tabular-nums">
+                                        <TableCell
+                                            dir="ltr"
+                                            className="text-end font-bold tabular-nums"
+                                        >
                                             {perGram
                                                 ? formatUsd(perGram, 4)
                                                 : '-'}
                                         </TableCell>
-                                        <TableCell className="text-right text-muted-foreground tabular-nums">
+                                        <TableCell
+                                            dir="ltr"
+                                            className="text-end text-muted-foreground tabular-nums"
+                                        >
                                             {tenGrams !== null
                                                 ? formatUsd(tenGrams, 2)
                                                 : '-'}

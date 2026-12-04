@@ -10,6 +10,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { DIRECTION_LABELS, formatDzd, ORIGIN_LABELS } from '@/lib/gold-math';
 
@@ -37,12 +39,6 @@ interface PaginatedHistory {
     next_page_url: string | null;
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-    manual: 'Modification manuelle',
-    market_update: 'Cours XAU/USD',
-    exchange_rate_update: 'Taux USD/DZD',
-};
-
 export default function StoreGoldPriceHistory({
     store,
     history,
@@ -50,22 +46,62 @@ export default function StoreGoldPriceHistory({
     store: { id: string; name: string; slug: string };
     history: PaginatedHistory;
 }) {
+    const { t, locale } = useTranslation();
+
+    const sourceLabel = (src: string): string => {
+        if (src === 'manual') return t('store_price_history.source_manual');
+        if (src === 'market_update') {
+            return t('store_price_history.source_market');
+        }
+        if (src === 'exchange_rate_update') {
+            return t('store_price_history.source_rate');
+        }
+        return src;
+    };
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
+    const directionLabel = (dirKey: string): string => {
+        if (dirKey === 'sell') return t('store_price_history.direction_sell');
+        if (dirKey === 'buy') return t('store_price_history.direction_buy');
+        return DIRECTION_LABELS[dirKey] ?? dirKey;
+    };
+
     return (
-        <JewelerLayout store={store} title="Historique des variations de prix">
-            <Head title={`Historique prix - ${store.name}`} />
+        <JewelerLayout
+            store={store}
+            title={t('store_price_history.layout_title')}
+        >
+            <Head
+                title={t('store_price_history.head_title', {
+                    store: store.name,
+                })}
+            />
 
             <div className="mb-6 flex items-start gap-3 border border-border bg-card p-4 text-xs text-muted-foreground">
                 <Info className="mt-0.5 size-4 shrink-0 text-primary" />
                 <div>
                     <div className="font-semibold text-foreground">
-                        Journal automatique de vos tarifs (DZD / g)
+                        {t('store_price_history.info_title')}
                     </div>
                     <p className="mt-1 leading-relaxed">
-                        Chaque changement effectif de prix - suite à une{' '}
-                        <strong>modification manuelle</strong>, à une mise à
-                        jour du <strong>cours mondial XAU/USD</strong> ou à un
-                        changement de votre <strong>taux USD/DZD</strong> - est
-                        enregistré ici automatiquement pour votre suivi.
+                        {t('store_price_history.info_body_1')}{' '}
+                        <strong>{t('store_price_history.info_manual')}</strong>
+                        {t('store_price_history.info_body_2')}{' '}
+                        <strong>{t('store_price_history.info_market')}</strong>{' '}
+                        {t('store_price_history.info_body_3')}{' '}
+                        <strong>{t('store_price_history.info_rate')}</strong>{' '}
+                        {t('store_price_history.info_body_4')}
                     </p>
                 </div>
             </div>
@@ -74,14 +110,20 @@ export default function StoreGoldPriceHistory({
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Tarif</TableHead>
-                            <TableHead>Source</TableHead>
-                            <TableHead className="text-right">
-                                Ancien prix
+                            <TableHead>
+                                {t('store_price_history.col_date')}
                             </TableHead>
-                            <TableHead className="text-right">
-                                Nouveau prix
+                            <TableHead>
+                                {t('store_price_history.col_rate')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_price_history.col_source')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_price_history.col_old_price')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_price_history.col_new_price')}
                             </TableHead>
                         </TableRow>
                     </TableHeader>
@@ -92,7 +134,7 @@ export default function StoreGoldPriceHistory({
                                     colSpan={5}
                                     className="py-10 text-center text-muted-foreground"
                                 >
-                                    Aucun historique enregistré.
+                                    {t('store_price_history.empty')}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -101,7 +143,9 @@ export default function StoreGoldPriceHistory({
                                     <TableCell className="text-xs text-muted-foreground tabular-nums">
                                         {new Date(
                                             item.created_at,
-                                        ).toLocaleString('fr-FR')}
+                                        ).toLocaleString(
+                                            locale === 'ar' ? 'ar-DZ' : 'fr-FR',
+                                        )}
                                     </TableCell>
                                     <TableCell>
                                         <span className="font-medium uppercase">
@@ -109,14 +153,11 @@ export default function StoreGoldPriceHistory({
                                         </span>{' '}
                                         ·{' '}
                                         {item.origin
-                                            ? (ORIGIN_LABELS[item.origin] ??
-                                              item.origin)
+                                            ? originLabel(item.origin)
                                             : ''}{' '}
                                         ·{' '}
                                         {item.direction
-                                            ? (DIRECTION_LABELS[
-                                                  item.direction
-                                              ] ?? item.direction)
+                                            ? directionLabel(item.direction)
                                             : ''}
                                     </TableCell>
                                     <TableCell>
@@ -124,15 +165,19 @@ export default function StoreGoldPriceHistory({
                                             variant="outline"
                                             className="rounded-none"
                                         >
-                                            {SOURCE_LABELS[
-                                                item.change_source
-                                            ] ?? item.change_source}
+                                            {sourceLabel(item.change_source)}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="text-end text-muted-foreground tabular-nums"
+                                    >
                                         {formatDzd(item.previous_price_dzd)}
                                     </TableCell>
-                                    <TableCell className="text-right font-bold tabular-nums">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="text-end font-bold tabular-nums"
+                                    >
                                         {formatDzd(item.price_dzd)}
                                     </TableCell>
                                 </TableRow>
@@ -144,9 +189,11 @@ export default function StoreGoldPriceHistory({
                 {history.total > 0 && (
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
                         <span className="tabular-nums">
-                            Affichage {history.from ?? 0}–{history.to ?? 0} sur{' '}
-                            {history.total} variation
-                            {history.total > 1 ? 's' : ''}
+                            {t('store_price_history.pagination_showing', {
+                                from: history.from ?? 0,
+                                to: history.to ?? 0,
+                                total: history.total,
+                            })}
                         </span>
 
                         {history.last_page > 1 && (
@@ -162,8 +209,8 @@ export default function StoreGoldPriceHistory({
                                             href={history.prev_page_url}
                                             preserveScroll
                                         >
-                                            <ChevronLeft className="size-4" />
-                                            Précédent
+                                            <ChevronLeft className="size-4 rtl:rotate-180" />
+                                            {t('store_price_history.prev_btn')}
                                         </Link>
                                     </Button>
                                 ) : (
@@ -173,14 +220,16 @@ export default function StoreGoldPriceHistory({
                                         disabled
                                         className="rounded-none"
                                     >
-                                        <ChevronLeft className="size-4" />
-                                        Précédent
+                                        <ChevronLeft className="size-4 rtl:rotate-180" />
+                                        {t('store_price_history.prev_btn')}
                                     </Button>
                                 )}
 
                                 <span className="px-2 font-medium text-foreground tabular-nums">
-                                    Page {history.current_page} /{' '}
-                                    {history.last_page}
+                                    {t('store_price_history.page_label', {
+                                        current: history.current_page,
+                                        last: history.last_page,
+                                    })}
                                 </span>
 
                                 {history.next_page_url ? (
@@ -194,8 +243,8 @@ export default function StoreGoldPriceHistory({
                                             href={history.next_page_url}
                                             preserveScroll
                                         >
-                                            Suivant
-                                            <ChevronRight className="size-4" />
+                                            {t('store_price_history.next_btn')}
+                                            <ChevronRight className="size-4 rtl:rotate-180" />
                                         </Link>
                                     </Button>
                                 ) : (
@@ -205,8 +254,8 @@ export default function StoreGoldPriceHistory({
                                         disabled
                                         className="rounded-none"
                                     >
-                                        Suivant
-                                        <ChevronRight className="size-4" />
+                                        {t('store_price_history.next_btn')}
+                                        <ChevronRight className="size-4 rtl:rotate-180" />
                                     </Button>
                                 )}
                             </div>

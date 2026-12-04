@@ -3,6 +3,8 @@ import { ArrowLeft, MapPin, Phone, ShieldCheck, Store } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout';
 import { formatDzd, ORIGIN_LABELS } from '@/lib/gold-math';
 
@@ -37,8 +39,21 @@ export default function ProductShow({
     is_preview?: boolean;
     manage_url?: string | null;
 }) {
+    const { t } = useTranslation();
     const [activeIndex, setActiveIndex] = useState(0);
     const activeImage = product.media[activeIndex] ?? product.media[0];
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
 
     return (
         <PublicLayout>
@@ -50,16 +65,17 @@ export default function ProductShow({
                         <div>
                             {is_preview ? (
                                 <span>
-                                    <strong>Mode aperçu :</strong> Ce bijou
-                                    n&apos;est pas encore visible au public
-                                    (brouillon ou boutique en attente de
-                                    vérification).
+                                    <strong>
+                                        {t('product.preview_badge')}
+                                    </strong>{' '}
+                                    {t('product.preview_note')}
                                 </span>
                             ) : (
                                 <span>
-                                    <strong>Aperçu client :</strong> Voici
-                                    comment votre bijou apparaît sur la
-                                    marketplace Si3ri.
+                                    <strong>
+                                        {t('product.client_preview_badge')}
+                                    </strong>{' '}
+                                    {t('product.client_preview_note')}
                                 </span>
                             )}
                         </div>
@@ -71,7 +87,7 @@ export default function ProductShow({
                                 className="rounded-none bg-card"
                             >
                                 <Link href={manage_url}>
-                                    Retour au catalogue
+                                    {t('product.back_to_catalog')}
                                 </Link>
                             </Button>
                         )}
@@ -82,8 +98,8 @@ export default function ProductShow({
                     href="/marketplace"
                     className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium tracking-wider text-muted-foreground uppercase hover:text-foreground"
                 >
-                    <ArrowLeft className="size-3.5" />
-                    Retour au catalogue
+                    <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                    {t('product.back_to_catalog')}
                 </Link>
 
                 <div className="grid gap-10 lg:grid-cols-12">
@@ -146,8 +162,7 @@ export default function ProductShow({
                                     variant="secondary"
                                     className="rounded-none"
                                 >
-                                    {ORIGIN_LABELS[product.origin] ??
-                                        product.origin}
+                                    {originLabel(product.origin)}
                                 </Badge>
                             </div>
 
@@ -155,22 +170,28 @@ export default function ProductShow({
                                 {product.name}
                             </h1>
 
-                            <div className="mt-4 text-3xl font-bold text-primary tabular-nums">
+                            <div
+                                dir="ltr"
+                                className="mt-4 w-fit text-3xl font-bold text-primary tabular-nums"
+                            >
                                 {formatDzd(product.computed_price_dzd)}
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {product.pricing_mode === 'weight_based'
-                                    ? 'Prix calculé automatiquement au poids selon le tarif vente du bijoutier.'
-                                    : 'Prix fixe défini par le bijoutier.'}
+                                    ? t('product.weight_based_note')
+                                    : t('product.fixed_note')}
                             </p>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4 border border-border bg-card p-4 text-sm">
                             <div>
                                 <div className="text-xs text-muted-foreground">
-                                    Poids
+                                    {t('product.weight_label')}
                                 </div>
-                                <div className="mt-1 font-semibold tabular-nums">
+                                <div
+                                    dir="ltr"
+                                    className="mt-1 w-fit font-semibold tabular-nums"
+                                >
                                     {product.weight_grams
                                         ? `${Number(product.weight_grams).toFixed(2)} g`
                                         : '-'}
@@ -178,9 +199,12 @@ export default function ProductShow({
                             </div>
                             <div>
                                 <div className="text-xs text-muted-foreground">
-                                    Façon incluse
+                                    {t('product.craftsmanship_label')}
                                 </div>
-                                <div className="mt-1 font-semibold tabular-nums">
+                                <div
+                                    dir="ltr"
+                                    className="mt-1 w-fit font-semibold tabular-nums"
+                                >
                                     {formatDzd(product.craftsmanship_fee_dzd)}
                                 </div>
                             </div>
@@ -215,7 +239,7 @@ export default function ProductShow({
                                     <Link
                                         href={`/stores/${product.store.slug}`}
                                     >
-                                        Voir la boutique
+                                        {t('product.view_store')}
                                     </Link>
                                 </Button>
                             </div>
@@ -226,8 +250,9 @@ export default function ProductShow({
                                 >
                                     <a href={`tel:${product.store.phone}`}>
                                         <Phone data-icon="inline-start" />
-                                        Contacter le bijoutier (
-                                        {product.store.phone})
+                                        {t('product.contact_jeweler', {
+                                            phone: product.store.phone,
+                                        })}
                                     </a>
                                 </Button>
                             )}

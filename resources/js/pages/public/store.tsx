@@ -25,6 +25,8 @@ import AlgeriaStoresMap, {
 import ScrollReveal from '@/components/scroll-reveal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout';
 import { DIRECTION_LABELS, formatDzd, ORIGIN_LABELS } from '@/lib/gold-math';
 
@@ -90,6 +92,30 @@ export default function Storefront({
     products,
     other_stores = [],
 }: StorefrontProps) {
+    const { t } = useTranslation();
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
+    const directionLabel = (dirKey: string): string => {
+        if (dirKey === 'sell') {
+            return t('store_front.direction_sell');
+        }
+        if (dirKey === 'buy') {
+            return t('store_front.direction_buy');
+        }
+        return DIRECTION_LABELS[dirKey] ?? dirKey;
+    };
+
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
     const [activeSlide, setActiveSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
@@ -178,11 +204,11 @@ export default function Storefront({
 
     return (
         <PublicLayout>
-            <Head title={`${store.name} — Boutique vérifiée sur Si3ri`} />
+            <Head title={t('store_front.head_title', { store: store.name })} />
 
             {/* 1. FULL-SCREEN EDITORIAL HERO (PROMOTED CAROUSEL FIRST) */}
             <section
-                aria-label="Vitrine mise en avant"
+                aria-label={t('store_front.hero_aria')}
                 onMouseEnter={() => setIsHoveringHero(true)}
                 onMouseLeave={() => setIsHoveringHero(false)}
                 className="relative flex min-h-[calc(100svh-6.5rem)] flex-col justify-between border-b border-border bg-gradient-to-br from-background via-card to-secondary/50"
@@ -194,8 +220,14 @@ export default function Storefront({
                             <ShieldCheck className="size-4" />
                             <span>
                                 {activePromoted
-                                    ? `${store.name} · Sélection mise en avant`
-                                    : `Maison vérifiée · ${store.wilaya_name}`}
+                                    ? t('store_front.featured_selection', {
+                                          store: store.name,
+                                      })
+                                    : t('store_front.verified_house', {
+                                          wilaya:
+                                              store.wilaya_name ??
+                                              store.wilaya_code,
+                                      })}
                             </span>
                         </div>
 
@@ -210,7 +242,15 @@ export default function Storefront({
 
                                 <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
                                     {activePromoted.description ||
-                                        `Pièce d'exception proposée par ${store.name} à ${store.wilaya_name ?? store.wilaya_code}.`}
+                                        t(
+                                            'store_front.featured_fallback_desc',
+                                            {
+                                                store: store.name,
+                                                wilaya:
+                                                    store.wilaya_name ??
+                                                    store.wilaya_code,
+                                            },
+                                        )}
                                 </p>
 
                                 <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -223,12 +263,12 @@ export default function Storefront({
                                         variant="outline"
                                         className="rounded-none px-2.5 py-1 text-xs"
                                     >
-                                        {ORIGIN_LABELS[activePromoted.origin] ??
-                                            activePromoted.origin}
+                                        {originLabel(activePromoted.origin)}
                                     </Badge>
                                     {activePromoted.weight_grams && (
                                         <Badge
                                             variant="secondary"
+                                            dir="ltr"
                                             className="rounded-none px-2.5 py-1 text-xs tabular-nums"
                                         >
                                             {Number(
@@ -248,8 +288,11 @@ export default function Storefront({
                                         <Link
                                             href={`/marketplace/${activePromoted.slug}`}
                                         >
-                                            Découvrir cette pièce
-                                            <ArrowRight data-icon="inline-end" />
+                                            {t('store_front.discover_piece')}
+                                            <ArrowRight
+                                                data-icon="inline-end"
+                                                className="rtl:rotate-180"
+                                            />
                                         </Link>
                                     </Button>
                                     <Button
@@ -259,7 +302,9 @@ export default function Storefront({
                                         className="rounded-none"
                                     >
                                         <a href="#collection">
-                                            Voir toute la collection
+                                            {t(
+                                                'store_front.view_all_collection',
+                                            )}
                                             <ArrowDown data-icon="inline-end" />
                                         </a>
                                     </Button>
@@ -268,13 +313,16 @@ export default function Storefront({
                                 {/* Key Metrics Row */}
                                 <div className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-border pt-6">
                                     <div>
-                                        <div className="text-xl font-bold text-primary tabular-nums sm:text-2xl">
+                                        <div
+                                            dir="ltr"
+                                            className="w-fit text-xl font-bold text-primary tabular-nums sm:text-2xl"
+                                        >
                                             {formatDzd(
                                                 activePromoted.computed_price_dzd,
                                             )}
                                         </div>
                                         <div className="mt-0.5 text-xs text-muted-foreground">
-                                            Prix affiché
+                                            {t('store_front.displayed_price')}
                                         </div>
                                     </div>
                                     <div>
@@ -282,7 +330,9 @@ export default function Storefront({
                                             {products.length}
                                         </div>
                                         <div className="mt-0.5 text-xs text-muted-foreground">
-                                            Bijoux en boutique
+                                            {t(
+                                                'store_front.store_products_count',
+                                            )}
                                         </div>
                                     </div>
                                     <div>
@@ -290,7 +340,7 @@ export default function Storefront({
                                             {promotedProducts.length}
                                         </div>
                                         <div className="mt-0.5 text-xs text-muted-foreground">
-                                            Pièces en vedette
+                                            {t('store_front.featured_count')}
                                         </div>
                                     </div>
                                 </div>
@@ -302,7 +352,9 @@ export default function Storefront({
                                 </h1>
                                 <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
                                     {store.description ||
-                                        `Découvrez la collection de haute joaillerie et les tarifs de l'or du jour chez ${store.name}.`}
+                                        t('store_front.store_fallback_desc', {
+                                            store: store.name,
+                                        })}
                                 </p>
                                 <div className="mt-8 flex flex-wrap items-center gap-3">
                                     <Button
@@ -311,7 +363,9 @@ export default function Storefront({
                                         className="rounded-none bg-foreground px-7 text-background hover:bg-foreground/90"
                                     >
                                         <a href="#collection">
-                                            Explorer la collection
+                                            {t(
+                                                'store_front.explore_collection',
+                                            )}
                                             <ArrowDown data-icon="inline-end" />
                                         </a>
                                     </Button>
@@ -322,7 +376,10 @@ export default function Storefront({
                                             asChild
                                             className="rounded-none"
                                         >
-                                            <a href={`tel:${store.phone}`}>
+                                            <a
+                                                href={`tel:${store.phone}`}
+                                                dir="ltr"
+                                            >
                                                 <Phone data-icon="inline-start" />
                                                 {store.phone}
                                             </a>
@@ -335,7 +392,7 @@ export default function Storefront({
                                             {products.length}
                                         </div>
                                         <div className="mt-0.5 text-xs text-muted-foreground">
-                                            Bijoux publiés
+                                            {t('store_front.published_jewelry')}
                                         </div>
                                     </div>
                                     <div>
@@ -343,7 +400,7 @@ export default function Storefront({
                                             {gold_prices.length}
                                         </div>
                                         <div className="mt-0.5 text-xs text-muted-foreground">
-                                            Tarifs du jour
+                                            {t('store_front.daily_rates_count')}
                                         </div>
                                     </div>
                                     <div>
@@ -428,7 +485,12 @@ export default function Storefront({
                                                                     idx,
                                                                 )
                                                             }
-                                                            aria-label={`Afficher ${item.name}`}
+                                                            aria-label={t(
+                                                                'store_front.show_item_aria',
+                                                                {
+                                                                    name: item.name,
+                                                                },
+                                                            )}
                                                             className={`h-1.5 transition-all duration-300 ${
                                                                 idx ===
                                                                 safeSlideIndex
@@ -452,13 +514,21 @@ export default function Storefront({
                                                 className="size-8 rounded-none bg-card"
                                                 aria-label={
                                                     isPaused
-                                                        ? 'Reprendre le défilement'
-                                                        : 'Mettre en pause'
+                                                        ? t(
+                                                              'store_front.resume_slide',
+                                                          )
+                                                        : t(
+                                                              'store_front.pause_slide',
+                                                          )
                                                 }
                                                 title={
                                                     isPaused
-                                                        ? 'Reprendre'
-                                                        : 'Pause'
+                                                        ? t(
+                                                              'store_front.resume_title',
+                                                          )
+                                                        : t(
+                                                              'store_front.pause_title',
+                                                          )
                                                 }
                                             >
                                                 {isPaused ? (
@@ -473,9 +543,11 @@ export default function Storefront({
                                                 size="icon"
                                                 onClick={prevSlide}
                                                 className="size-8 rounded-none bg-card"
-                                                aria-label="Produit précédent"
+                                                aria-label={t(
+                                                    'store_front.prev_product_aria',
+                                                )}
                                             >
-                                                <ChevronLeft className="size-4" />
+                                                <ChevronLeft className="size-4 rtl:rotate-180" />
                                             </Button>
                                             <Button
                                                 type="button"
@@ -483,9 +555,11 @@ export default function Storefront({
                                                 size="icon"
                                                 onClick={nextSlide}
                                                 className="size-8 rounded-none bg-card"
-                                                aria-label="Produit suivant"
+                                                aria-label={t(
+                                                    'store_front.next_product_aria',
+                                                )}
                                             >
-                                                <ChevronRight className="size-4" />
+                                                <ChevronRight className="size-4 rtl:rotate-180" />
                                             </Button>
                                         </div>
                                     </div>
@@ -512,7 +586,9 @@ export default function Storefront({
                             <div className="mb-8 h-48 w-full overflow-hidden border border-border bg-secondary/40 sm:h-64">
                                 <img
                                     src={store.cover_url}
-                                    alt={`Vitrine ${store.name}`}
+                                    alt={t('store_front.cover_alt', {
+                                        store: store.name,
+                                    })}
                                     className="size-full object-cover"
                                 />
                             </div>
@@ -533,7 +609,7 @@ export default function Storefront({
 
                                 <div>
                                     <span className="text-xs font-semibold tracking-widest text-primary uppercase">
-                                        La Maison
+                                        {t('store_front.house_eyebrow')}
                                     </span>
                                     <h2 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
                                         {store.name}
@@ -563,7 +639,10 @@ export default function Storefront({
                                         asChild
                                         className="rounded-none bg-foreground text-background hover:bg-foreground/90"
                                     >
-                                        <a href={`tel:${store.phone}`}>
+                                        <a
+                                            href={`tel:${store.phone}`}
+                                            dir="ltr"
+                                        >
                                             <Phone data-icon="inline-start" />
                                             {store.phone}
                                         </a>
@@ -577,7 +656,7 @@ export default function Storefront({
                                     >
                                         <a href={`mailto:${store.email}`}>
                                             <Mail data-icon="inline-start" />
-                                            Email
+                                            {t('store_front.email_btn')}
                                         </a>
                                     </Button>
                                 )}
@@ -588,7 +667,7 @@ export default function Storefront({
                                 >
                                     <a href="#location">
                                         <MapPin data-icon="inline-start" />
-                                        Carte
+                                        {t('store_front.map_btn')}
                                     </a>
                                 </Button>
                                 <Button
@@ -602,7 +681,7 @@ export default function Storefront({
                                         rel="noreferrer"
                                     >
                                         <Monitor data-icon="inline-start" />
-                                        Écran tarifs
+                                        {t('store_front.display_btn')}
                                     </a>
                                 </Button>
                             </div>
@@ -619,40 +698,37 @@ export default function Storefront({
                             <div className="border border-border bg-card p-5">
                                 <ShieldCheck className="size-5 text-primary" />
                                 <h3 className="mt-3 text-sm font-semibold">
-                                    Maison vérifiée
+                                    {t('store_front.pillar_verified_title')}
                                 </h3>
                                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                                    Bijouterie contrôlée et authentifiée sur
-                                    Si3ri.
+                                    {t('store_front.pillar_verified_body')}
                                 </p>
                             </div>
                             <div className="border border-border bg-card p-5">
                                 <Coins className="size-5 text-primary" />
                                 <h3 className="mt-3 text-sm font-semibold">
-                                    Prix du jour clairs
+                                    {t('store_front.pillar_rates_title')}
                                 </h3>
                                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                                    Tarifs au gramme publiés et mis à jour en
-                                    direct.
+                                    {t('store_front.pillar_rates_body')}
                                 </p>
                             </div>
                             <div className="border border-border bg-card p-5">
                                 <Sparkles className="size-5 text-primary" />
                                 <h3 className="mt-3 text-sm font-semibold">
-                                    Pièces sélectionnées
+                                    {t('store_front.pillar_curated_title')}
                                 </h3>
                                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                                    Or 18k, 21k, 24k aux finitions soignées.
+                                    {t('store_front.pillar_curated_body')}
                                 </p>
                             </div>
                             <div className="border border-border bg-card p-5">
                                 <Award className="size-5 text-primary" />
                                 <h3 className="mt-3 text-sm font-semibold">
-                                    Contact direct
+                                    {t('store_front.pillar_direct_title')}
                                 </h3>
                                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                                    Échangez directement avec le bijoutier sans
-                                    intermédiaire.
+                                    {t('store_front.pillar_direct_body')}
                                 </p>
                             </div>
                         </div>
@@ -664,10 +740,12 @@ export default function Storefront({
                     <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
                         <div>
                             <span className="text-xs font-semibold tracking-widest text-primary uppercase">
-                                La Collection
+                                {t('store_front.collection_eyebrow')}
                             </span>
                             <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                                Tous les bijoux ({products.length})
+                                {t('store_front.all_jewelry', {
+                                    count: products.length,
+                                })}
                             </h2>
                         </div>
 
@@ -685,7 +763,7 @@ export default function Storefront({
                                                 : 'border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground'
                                         }`}
                                     >
-                                        Tout
+                                        {t('store_front.all_filter')}
                                     </button>
                                     {categories.map((cat) => (
                                         <button
@@ -713,8 +791,11 @@ export default function Storefront({
                                 className="rounded-none"
                             >
                                 <Link href={`/stores/${store.slug}/products`}>
-                                    Catalogue complet & filtres
-                                    <ArrowRight data-icon="inline-end" />
+                                    {t('store_front.full_catalog_filters')}
+                                    <ArrowRight
+                                        data-icon="inline-end"
+                                        className="rtl:rotate-180"
+                                    />
                                 </Link>
                             </Button>
                         </div>
@@ -722,8 +803,7 @@ export default function Storefront({
 
                     {filteredProducts.length === 0 ? (
                         <div className="border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-                            Aucun bijou publié dans cette vitrine pour le
-                            moment.
+                            {t('store_front.no_products')}
                         </div>
                     ) : (
                         <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -746,7 +826,7 @@ export default function Storefront({
                                                 </div>
                                             )}
                                             {product.purity && (
-                                                <span className="absolute top-3 left-3 bg-card/90 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
+                                                <span className="absolute start-3 top-3 bg-card/90 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
                                                     {product.purity}
                                                 </span>
                                             )}
@@ -755,10 +835,15 @@ export default function Storefront({
                                             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                                                 <span>
                                                     {product.category_name ??
-                                                        'Joaillerie'}
+                                                        t(
+                                                            'store_front.default_category',
+                                                        )}
                                                 </span>
                                                 {product.weight_grams && (
-                                                    <span className="tabular-nums">
+                                                    <span
+                                                        dir="ltr"
+                                                        className="tabular-nums"
+                                                    >
                                                         {Number(
                                                             product.weight_grams,
                                                         ).toFixed(2)}{' '}
@@ -769,7 +854,10 @@ export default function Storefront({
                                             <h3 className="mt-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
                                                 {product.name}
                                             </h3>
-                                            <div className="mt-1.5 text-sm font-bold text-foreground tabular-nums">
+                                            <div
+                                                dir="ltr"
+                                                className="mt-1.5 w-fit text-sm font-bold text-foreground tabular-nums"
+                                            >
                                                 {formatDzd(
                                                     product.computed_price_dzd,
                                                 )}
@@ -789,10 +877,10 @@ export default function Storefront({
                             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
                                 <div>
                                     <span className="text-xs font-semibold tracking-widest text-primary uppercase">
-                                        Cours en boutique
+                                        {t('store_front.rates_eyebrow')}
                                     </span>
                                     <h2 className="mt-1 text-2xl font-bold tracking-tight">
-                                        Tarifs de l&apos;or du jour (DZD / g)
+                                        {t('store_front.rates_title')}
                                     </h2>
                                 </div>
                                 <Button
@@ -807,7 +895,7 @@ export default function Storefront({
                                         rel="noreferrer"
                                     >
                                         <Monitor data-icon="inline-start" />
-                                        Affichage plein écran
+                                        {t('store_front.fullscreen_display')}
                                         <ExternalLink data-icon="inline-end" />
                                     </a>
                                 </Button>
@@ -821,19 +909,19 @@ export default function Storefront({
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="text-xs font-bold tracking-wider uppercase">
                                                 {row.purity} ·{' '}
-                                                {ORIGIN_LABELS[row.origin] ??
-                                                    row.origin}
+                                                {originLabel(row.origin)}
                                             </span>
                                             <Badge
                                                 variant="outline"
                                                 className="rounded-none text-[10px] uppercase"
                                             >
-                                                {DIRECTION_LABELS[
-                                                    row.direction
-                                                ] ?? row.direction}
+                                                {directionLabel(row.direction)}
                                             </Badge>
                                         </div>
-                                        <div className="mt-3 text-xl font-bold tabular-nums">
+                                        <div
+                                            dir="ltr"
+                                            className="mt-3 w-fit text-xl font-bold tabular-nums"
+                                        >
                                             {formatDzd(row.current_price_dzd)}
                                         </div>
                                     </div>
@@ -853,10 +941,10 @@ export default function Storefront({
                             <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
                                 <div>
                                     <span className="text-xs font-semibold tracking-widest text-primary uppercase">
-                                        Visiter la boutique
+                                        {t('store_front.visit_eyebrow')}
                                     </span>
                                     <h2 className="mt-1 text-2xl font-bold tracking-tight">
-                                        Localisation & Contact
+                                        {t('store_front.location_contact')}
                                     </h2>
 
                                     <div className="mt-6 flex flex-col gap-4 text-sm">
@@ -880,7 +968,9 @@ export default function Storefront({
                                                 <User className="size-4 shrink-0 text-primary" />
                                                 <div>
                                                     <div className="text-xs text-muted-foreground">
-                                                        Propriétaire
+                                                        {t(
+                                                            'store_front.owner_label',
+                                                        )}
                                                     </div>
                                                     <div className="font-medium text-foreground">
                                                         {store.owner_name}
@@ -894,6 +984,7 @@ export default function Storefront({
                                                 <Phone className="size-4 shrink-0 text-primary" />
                                                 <a
                                                     href={`tel:${store.phone}`}
+                                                    dir="ltr"
                                                     className="font-medium hover:text-primary hover:underline"
                                                 >
                                                     {store.phone}
@@ -926,14 +1017,14 @@ export default function Storefront({
                                             target="_blank"
                                             rel="noreferrer"
                                         >
-                                            Ouvrir dans Google Maps
+                                            {t('store_front.open_google_maps')}
                                             <ExternalLink data-icon="inline-end" />
                                         </a>
                                     </Button>
                                 </div>
                             </div>
 
-                            <div className="border-t border-border lg:col-span-7 lg:border-t-0 lg:border-l">
+                            <div className="border-t border-border lg:col-span-7 lg:border-s lg:border-t-0">
                                 <AlgeriaStoresMap
                                     stores={[mapStoreItem]}
                                     selectedStoreId={store.id}
@@ -951,12 +1042,14 @@ export default function Storefront({
                         <section>
                             <div className="mb-5 border-b border-border pb-4">
                                 <span className="text-xs font-semibold tracking-widest text-primary uppercase">
-                                    Même propriétaire
+                                    {t('store_front.same_owner_eyebrow')}
                                 </span>
                                 <h2 className="mt-1 text-2xl font-bold tracking-tight">
-                                    Autres boutiques
+                                    {t('store_front.other_stores_title')}
                                     {store.owner_name
-                                        ? ` de ${store.owner_name}`
+                                        ? t('store_front.other_stores_of', {
+                                              owner: store.owner_name,
+                                          })
                                         : ''}
                                 </h2>
                             </div>
@@ -982,8 +1075,13 @@ export default function Storefront({
                                                 </span>
                                             </div>
                                         </div>
-                                        <span className="shrink-0 text-xs font-medium text-primary tabular-nums">
-                                            {other.products_count} bijoux →
+                                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary tabular-nums">
+                                            {t('store_front.products_short', {
+                                                count: other.products_count,
+                                            })}
+                                            <span className="inline-block rtl:rotate-180">
+                                                →
+                                            </span>
                                         </span>
                                     </Link>
                                 ))}

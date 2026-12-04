@@ -2,6 +2,7 @@ import { Head, Link, useHttp } from '@inertiajs/react';
 import { CheckCircle2, Clock, RefreshCw, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import { formatDzd } from '@/lib/gold-math';
 
@@ -25,6 +26,7 @@ export default function PaymentStatusPage({
     store: { id: string; name: string; slug: string };
     payment: PaymentView | null;
 }) {
+    const { t } = useTranslation();
     const [status, setStatus] = useState(initialPayment?.status ?? 'unknown');
     const { get, processing } = useHttp({});
 
@@ -49,13 +51,16 @@ export default function PaymentStatusPage({
     }, [status, initialPayment?.id]);
 
     return (
-        <JewelerLayout store={store} title="Statut du paiement SofizPay">
-            <Head title="Statut du paiement - Si3ri" />
+        <JewelerLayout
+            store={store}
+            title={t('store_payment_status.layout_title')}
+        >
+            <Head title={t('store_payment_status.head_title')} />
 
             <div className="mx-auto max-w-xl border border-border bg-card p-8 text-center">
                 {!initialPayment ? (
                     <p className="text-sm text-muted-foreground">
-                        Paiement introuvable.
+                        {t('store_payment_status.not_found')}
                     </p>
                 ) : (
                     <>
@@ -69,23 +74,22 @@ export default function PaymentStatusPage({
 
                         <h2 className="mt-4 text-xl font-bold">
                             {status === 'succeeded'
-                                ? 'Paiement confirmé'
+                                ? t('store_payment_status.status_succeeded')
                                 : status === 'failed'
-                                  ? 'Paiement échoué'
+                                  ? t('store_payment_status.status_failed')
                                   : status === 'cancelled'
-                                    ? 'Paiement annulé'
-                                    : 'Vérification du paiement en cours…'}
+                                    ? t('store_payment_status.status_cancelled')
+                                    : t('store_payment_status.status_pending')}
                         </h2>
 
                         <p className="mt-2 text-sm text-muted-foreground">
-                            La confirmation est validée uniquement par le
-                            serveur SofizPay (webhook signé ou réconciliation).
+                            {t('store_payment_status.webhook_note')}
                         </p>
 
                         <div className="mt-6 border-y border-border py-4 text-sm">
                             <div className="flex justify-between py-1">
                                 <span className="text-muted-foreground">
-                                    Formule
+                                    {t('store_payment_status.plan_label')}
                                 </span>
                                 <span className="font-semibold">
                                     {initialPayment.invoice.plan_name ?? '-'}
@@ -93,15 +97,20 @@ export default function PaymentStatusPage({
                             </div>
                             <div className="flex justify-between py-1">
                                 <span className="text-muted-foreground">
-                                    Montant
+                                    {t('store_payment_status.amount_label')}
                                 </span>
-                                <span className="font-bold tabular-nums">
+                                <span
+                                    dir="ltr"
+                                    className="font-bold tabular-nums"
+                                >
                                     {formatDzd(initialPayment.amount_dzd)}
                                 </span>
                             </div>
                             <div className="flex justify-between py-1">
                                 <span className="text-muted-foreground">
-                                    Statut serveur
+                                    {t(
+                                        'store_payment_status.server_status_label',
+                                    )}
                                 </span>
                                 <span className="font-semibold uppercase">
                                     {status}
@@ -120,13 +129,15 @@ export default function PaymentStatusPage({
                                     data-icon="inline-start"
                                     className={processing ? 'animate-spin' : ''}
                                 />
-                                Vérifier le statut
+                                {t('store_payment_status.check_status_btn')}
                             </Button>
                             <Button asChild className="rounded-none">
                                 <Link
                                     href={`/dashboard/stores/${store.id}/subscription`}
                                 >
-                                    Retour aux abonnements
+                                    {t(
+                                        'store_payment_status.back_to_subscriptions',
+                                    )}
                                 </Link>
                             </Button>
                         </div>

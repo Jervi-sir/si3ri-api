@@ -3,6 +3,8 @@
 return [
     'gold_api' => [
         'url' => env('GOLD_API_URL', 'https://api.gold-api.com/price/XAU/USD'),
+        'history_url' => env('GOLD_API_HISTORY_URL', 'https://api.gold-api.com/history'),
+        'api_key' => env('GOLD_API_KEY', ''),
         'poll_interval_seconds' => max(30, (int) env('GOLD_API_POLL_INTERVAL_SECONDS', 300)),
         'staleness_threshold_seconds' => (int) env('GOLD_API_STALENESS_THRESHOLD_SECONDS', 600),
     ],

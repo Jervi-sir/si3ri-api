@@ -22,6 +22,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTranslation } from '@/hooks/use-translation';
+import type { TranslationKey } from '@/i18n';
 import JewelerLayout from '@/layouts/JewelerLayout';
 import {
     automaticStorePriceDzd,
@@ -52,31 +54,31 @@ const ALL_DIRECTIONS = ['sell', 'buy'] as const;
 
 function PricingModeSelector({
     value,
-    label = '4. Choisissez le mode de calcul',
+    label,
     onChange,
 }: {
     value: string;
     label?: string;
     onChange: (mode: 'automatic' | 'fixed') => void;
 }) {
+    const { t } = useTranslation();
+    const resolvedLabel = label ?? t('store_gold_prices.step_mode_label');
     const options = [
         {
             value: 'automatic' as const,
-            title: 'Automatique (indexé sur XAU/USD)',
-            description:
-                'Recalculé automatiquement à partir du cours mondial XAU/USD × votre taux USD/DZD privé, plus votre marge (% ou DZD).',
+            title: t('store_gold_prices.mode_auto_title'),
+            description: t('store_gold_prices.mode_auto_desc'),
         },
         {
             value: 'fixed' as const,
-            title: 'Prix fixe (DZD)',
-            description:
-                'Vous saisissez un prix manuel fixe en DZD/g. Il reste identique tant que vous ne le modifiez pas.',
+            title: t('store_gold_prices.mode_fixed_title'),
+            description: t('store_gold_prices.mode_fixed_desc'),
         },
     ];
 
     return (
         <div className="flex flex-col gap-2">
-            <Label>{label}</Label>
+            <Label>{resolvedLabel}</Label>
             <div className="grid gap-3 sm:grid-cols-2">
                 {options.map((opt) => {
                     const selected = value === opt.value;
@@ -86,7 +88,7 @@ function PricingModeSelector({
                             key={opt.value}
                             type="button"
                             onClick={() => onChange(opt.value)}
-                            className={`flex flex-col gap-1 border p-3.5 text-left transition-all duration-150 ${
+                            className={`flex flex-col gap-1 border p-3.5 text-start transition-all duration-150 ${
                                 selected
                                     ? 'border-primary bg-accent'
                                     : 'border-border bg-background hover:border-foreground/40'
@@ -124,24 +126,23 @@ function DirectionSelector({
     configuredDirections: Set<string>;
     onChange: (dir: 'sell' | 'buy') => void;
 }) {
+    const { t } = useTranslation();
     const options = [
         {
             value: 'sell' as const,
-            title: 'Vente (prix client)',
-            description:
-                "Prix auquel vous vendez le gramme d'or (et base de calcul pour vos bijoux au poids).",
+            title: t('store_gold_prices.dir_sell_title'),
+            description: t('store_gold_prices.dir_sell_desc'),
         },
         {
             value: 'buy' as const,
-            title: 'Achat / Reprise',
-            description:
-                "Prix auquel vous rachetez ou reprenez l'or auprès de vos clients.",
+            title: t('store_gold_prices.dir_buy_title'),
+            description: t('store_gold_prices.dir_buy_desc'),
         },
     ];
 
     return (
         <div className="flex flex-col gap-2">
-            <Label>1. Choisissez le type d&apos;opération</Label>
+            <Label>{t('store_gold_prices.step_direction_label')}</Label>
             <div className="grid gap-3 sm:grid-cols-2">
                 {options.map((opt) => {
                     const isConfigured = configuredDirections.has(opt.value);
@@ -152,7 +153,7 @@ function DirectionSelector({
                             key={opt.value}
                             type="button"
                             onClick={() => onChange(opt.value)}
-                            className={`flex flex-col gap-1 border p-3.5 text-left transition-all duration-150 ${
+                            className={`flex flex-col gap-1 border p-3.5 text-start transition-all duration-150 ${
                                 selected
                                     ? 'border-primary bg-accent'
                                     : 'border-border bg-background hover:border-foreground/40'
@@ -165,7 +166,9 @@ function DirectionSelector({
                                 <div className="flex items-center gap-2">
                                     {isConfigured && (
                                         <span className="border border-primary/40 bg-accent px-1.5 py-0.5 text-[10px] font-medium text-primary uppercase">
-                                            Déjà configuré
+                                            {t(
+                                                'store_gold_prices.already_configured',
+                                            )}
                                         </span>
                                     )}
                                     <span
@@ -205,6 +208,26 @@ export default function StoreGoldPrices({
     } | null;
     prices: PriceRow[];
 }) {
+    const { t } = useTranslation();
+
+    const originLabel = (originKey: string): string => {
+        if (
+            originKey === 'algerian' ||
+            originKey === 'italian' ||
+            originKey === 'turkish' ||
+            originKey === 'imported'
+        ) {
+            return t(`gold.origin_${originKey}` as TranslationKey);
+        }
+        return ORIGIN_LABELS[originKey] ?? originKey;
+    };
+
+    const directionLabel = (dirKey: string): string => {
+        if (dirKey === 'sell') return t('store_gold_prices.direction_sell');
+        if (dirKey === 'buy') return t('store_gold_prices.direction_buy');
+        return DIRECTION_LABELS[dirKey] ?? dirKey;
+    };
+
     const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
     const [editingId, setEditingId] = useState<string | null>(null);
     const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -436,25 +459,37 @@ export default function StoreGoldPrices({
     }
 
     return (
-        <JewelerLayout store={store} title="Gestion des tarifs Or (DZD)">
-            <Head title={`Tarifs Or - ${store.name}`} />
+        <JewelerLayout
+            store={store}
+            title={t('store_gold_prices.layout_title')}
+        >
+            <Head
+                title={t('store_gold_prices.head_title', {
+                    store: store.name,
+                })}
+            />
 
             {/* Top Row: Live XAU/USD + Confidential USD/DZD Rate */}
             <div className="mb-8 grid gap-6 lg:grid-cols-2">
                 <div className="flex flex-col justify-between border border-border bg-card p-6">
                     <div>
                         <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                            Référence marché mondial
+                            {t('store_gold_prices.spot_ref_label')}
                         </span>
-                        <div className="mt-2 text-3xl font-bold tabular-nums">
+                        <div
+                            dir="ltr"
+                            className="mt-2 w-fit text-3xl font-bold tabular-nums"
+                        >
                             {latest_spot
                                 ? `${formatUsd(latest_spot.price_usd_per_ounce)} / oz`
                                 : '-'}
                         </div>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            Vos tarifs en mode <strong>Automatique</strong> sont
-                            recalculés automatiquement à chaque mise à jour du
-                            cours XAU/USD ou de votre taux USD/DZD.
+                            {t('store_gold_prices.spot_auto_note_prefix')}{' '}
+                            <strong>
+                                {t('store_gold_prices.spot_auto_note_strong')}
+                            </strong>{' '}
+                            {t('store_gold_prices.spot_auto_note_suffix')}
                         </p>
                     </div>
                     <div className="mt-4 border-t border-border pt-3">
@@ -465,7 +500,7 @@ export default function StoreGoldPrices({
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                         >
                             <Monitor className="size-3.5" />
-                            Ouvrir l&apos;écran vitrine (TV / Porte du magasin)
+                            {t('store_gold_prices.open_display_link')}
                         </a>
                     </div>
                 </div>
@@ -477,18 +512,20 @@ export default function StoreGoldPrices({
                     <div>
                         <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary uppercase">
                             <Lock className="size-3.5" />
-                            Taux USD/DZD privé (confidentiel)
+                            {t('store_gold_prices.private_rate_label')}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Jamais visible par le public. Modifier ce taux
-                            recalcule immédiatement tous vos prix automatiques.
+                            {t('store_gold_prices.private_rate_note')}
                         </p>
                     </div>
                     <div className="flex gap-2">
                         <Input
                             type="number"
                             step="0.01"
-                            placeholder="Ex : 245.00"
+                            dir="ltr"
+                            placeholder={t(
+                                'store_gold_prices.rate_placeholder',
+                            )}
                             value={rateForm.data.usd_dzd_rate}
                             onChange={(e) =>
                                 rateForm.setData('usd_dzd_rate', e.target.value)
@@ -501,7 +538,7 @@ export default function StoreGoldPrices({
                             disabled={rateForm.processing}
                             className="rounded-none"
                         >
-                            Enregistrer &amp; Recalculer
+                            {t('store_gold_prices.save_recalc_btn')}
                         </Button>
                     </div>
                 </form>
@@ -511,11 +548,12 @@ export default function StoreGoldPrices({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-base font-bold">
-                        Tarifs Or ({prices.length})
+                        {t('store_gold_prices.section_title', {
+                            count: prices.length,
+                        })}
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                        Cliquez sur « Modifier » pour éditer un tarif
-                        directement sous sa ligne.
+                        {t('store_gold_prices.section_subtitle')}
                     </p>
                 </div>
                 <Button
@@ -541,12 +579,12 @@ export default function StoreGoldPrices({
                     {showAddForm ? (
                         <>
                             <X data-icon="inline-start" />
-                            Fermer le formulaire
+                            {t('store_gold_prices.close_form_btn')}
                         </>
                     ) : (
                         <>
                             <Plus data-icon="inline-start" />
-                            Ajouter un tarif
+                            {t('store_gold_prices.add_rate_btn')}
                         </>
                     )}
                 </Button>
@@ -567,17 +605,20 @@ export default function StoreGoldPrices({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 className="text-sm font-bold">
-                                    Nouveau tarif
+                                    {t('store_gold_prices.new_rate_title')}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
-                                    Si vous choisissez une combinaison déjà
-                                    existante, vous serez dirigé directement
-                                    vers sa ligne pour la modifier.
+                                    {t('store_gold_prices.new_rate_note')}
                                 </p>
                             </div>
                             {addPreviewDzd && (
-                                <div className="border border-primary/40 bg-accent px-3 py-1 text-sm font-bold tabular-nums">
-                                    Aperçu : {formatDzd(addPreviewDzd)} / g
+                                <div
+                                    dir="ltr"
+                                    className="border border-primary/40 bg-accent px-3 py-1 text-sm font-bold tabular-nums"
+                                >
+                                    {t('store_gold_prices.preview_badge', {
+                                        price: formatDzd(addPreviewDzd),
+                                    })}
                                 </div>
                             )}
                         </div>
@@ -587,10 +628,17 @@ export default function StoreGoldPrices({
                                 <div className="flex items-center gap-2 border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs text-destructive">
                                     <AlertTriangle className="size-4 shrink-0" />
                                     <span>
-                                        Définissez d&apos;abord votre{' '}
-                                        <strong>taux USD/DZD privé</strong>{' '}
-                                        ci-dessus pour que le mode Automatique
-                                        puisse calculer un prix en DZD.
+                                        {t(
+                                            'store_gold_prices.missing_rate_prefix',
+                                        )}{' '}
+                                        <strong>
+                                            {t(
+                                                'store_gold_prices.missing_rate_strong',
+                                            )}
+                                        </strong>{' '}
+                                        {t(
+                                            'store_gold_prices.missing_rate_suffix',
+                                        )}
                                     </span>
                                 </div>
                             )}
@@ -605,7 +653,9 @@ export default function StoreGoldPrices({
 
                         <div className="grid gap-5 lg:grid-cols-2">
                             <div className="flex flex-col gap-2">
-                                <Label>2. Carat</Label>
+                                <Label>
+                                    {t('store_gold_prices.step_purity_label')}
+                                </Label>
                                 <div className="flex flex-wrap gap-2">
                                     {ALL_PURITIES.map((p) => {
                                         const selected =
@@ -634,7 +684,9 @@ export default function StoreGoldPrices({
                                                 {exists && (
                                                     <span
                                                         className="size-1.5 bg-primary"
-                                                        title="Déjà configuré"
+                                                        title={t(
+                                                            'store_gold_prices.already_configured',
+                                                        )}
                                                     />
                                                 )}
                                             </button>
@@ -644,7 +696,9 @@ export default function StoreGoldPrices({
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <Label>3. Origine</Label>
+                                <Label>
+                                    {t('store_gold_prices.step_origin_label')}
+                                </Label>
                                 <div className="flex flex-wrap gap-2">
                                     {ALL_ORIGINS.map((k) => {
                                         const selected =
@@ -669,13 +723,13 @@ export default function StoreGoldPrices({
                                                         : 'border-border bg-background text-foreground/80 hover:border-foreground/40'
                                                 }`}
                                             >
-                                                <span>
-                                                    {ORIGIN_LABELS[k] ?? k}
-                                                </span>
+                                                <span>{originLabel(k)}</span>
                                                 {exists && (
                                                     <span
                                                         className="size-1.5 bg-primary"
-                                                        title="Déjà configuré"
+                                                        title={t(
+                                                            'store_gold_prices.already_configured',
+                                                        )}
                                                     />
                                                 )}
                                             </button>
@@ -694,10 +748,13 @@ export default function StoreGoldPrices({
 
                         {addForm.data.pricing_mode === 'fixed' ? (
                             <div className="flex max-w-xs flex-col gap-1.5">
-                                <Label>Prix fixe (DZD / g)</Label>
+                                <Label>
+                                    {t('store_gold_prices.fixed_price_label')}
+                                </Label>
                                 <Input
                                     type="number"
                                     step="0.01"
+                                    dir="ltr"
                                     value={addForm.data.fixed_price_dzd}
                                     onChange={(e) =>
                                         addForm.setData(
@@ -712,10 +769,13 @@ export default function StoreGoldPrices({
                         ) : (
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="flex flex-col gap-1.5">
-                                    <Label>Ajustement en pourcentage (%)</Label>
+                                    <Label>
+                                        {t('store_gold_prices.adj_pct_label')}
+                                    </Label>
                                     <Input
                                         type="number"
                                         step="0.1"
+                                        dir="ltr"
                                         value={
                                             addForm.data.adjustment_percentage
                                         }
@@ -729,10 +789,13 @@ export default function StoreGoldPrices({
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1.5">
-                                    <Label>Ajustement fixe (DZD / g)</Label>
+                                    <Label>
+                                        {t('store_gold_prices.adj_dzd_label')}
+                                    </Label>
                                     <Input
                                         type="number"
                                         step="10"
+                                        dir="ltr"
                                         value={
                                             addForm.data.adjustment_amount_dzd
                                         }
@@ -761,8 +824,7 @@ export default function StoreGoldPrices({
                                     }
                                 />
                                 <span>
-                                    Publier dans le comparateur et sur la
-                                    vitrine
+                                    {t('store_gold_prices.publish_checkbox')}
                                 </span>
                             </label>
                             <Button
@@ -770,7 +832,7 @@ export default function StoreGoldPrices({
                                 disabled={addForm.processing}
                                 className="rounded-none bg-primary text-primary-foreground transition-transform duration-150 hover:bg-[#A68538] active:scale-[0.98]"
                             >
-                                Ajouter ce tarif
+                                {t('store_gold_prices.add_submit_btn')}
                             </Button>
                         </div>
                     </form>
@@ -782,16 +844,26 @@ export default function StoreGoldPrices({
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Carat</TableHead>
-                            <TableHead>Origine</TableHead>
-                            <TableHead>Opération</TableHead>
-                            <TableHead>Mode</TableHead>
-                            <TableHead>Visibilité</TableHead>
-                            <TableHead className="text-right">
-                                Prix actuel (DZD / g)
+                            <TableHead>
+                                {t('store_gold_prices.col_purity')}
                             </TableHead>
-                            <TableHead className="text-right">
-                                Actions
+                            <TableHead>
+                                {t('store_gold_prices.col_origin')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_gold_prices.col_direction')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_gold_prices.col_mode')}
+                            </TableHead>
+                            <TableHead>
+                                {t('store_gold_prices.col_visibility')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_gold_prices.col_price')}
+                            </TableHead>
+                            <TableHead className="text-end">
+                                {t('store_gold_prices.col_actions')}
                             </TableHead>
                         </TableRow>
                     </TableHeader>
@@ -802,8 +874,7 @@ export default function StoreGoldPrices({
                                     colSpan={7}
                                     className="py-10 text-center text-muted-foreground"
                                 >
-                                    Aucun tarif enregistré. Ajoutez votre
-                                    premier tarif ci-dessous.
+                                    {t('store_gold_prices.empty_table')}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -834,19 +905,24 @@ export default function StoreGoldPrices({
                                                 </Badge>
                                             </TableCell>
                                             <TableCell>
-                                                {ORIGIN_LABELS[row.origin] ??
-                                                    row.origin}
+                                                {originLabel(row.origin)}
                                             </TableCell>
                                             <TableCell>
-                                                {DIRECTION_LABELS[
-                                                    row.direction
-                                                ] ?? row.direction}
+                                                {directionLabel(row.direction)}
                                             </TableCell>
                                             <TableCell className="text-xs">
                                                 {row.pricing_mode ===
                                                 'automatic'
-                                                    ? `Auto (${row.adjustment_percentage}% / ${row.adjustment_amount_dzd} DA)`
-                                                    : 'Fixe'}
+                                                    ? t(
+                                                          'store_gold_prices.mode_auto_short',
+                                                          {
+                                                              pct: row.adjustment_percentage,
+                                                              dzd: row.adjustment_amount_dzd,
+                                                          },
+                                                      )
+                                                    : t(
+                                                          'store_gold_prices.mode_fixed_short',
+                                                      )}
                                             </TableCell>
                                             <TableCell>
                                                 <Badge
@@ -858,16 +934,23 @@ export default function StoreGoldPrices({
                                                     className="rounded-none"
                                                 >
                                                     {row.is_published
-                                                        ? 'Publié'
-                                                        : 'Masqué'}
+                                                        ? t(
+                                                              'store_gold_prices.status_published',
+                                                          )
+                                                        : t(
+                                                              'store_gold_prices.status_hidden',
+                                                          )}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="text-right font-bold tabular-nums">
+                                            <TableCell
+                                                dir="ltr"
+                                                className="text-end font-bold tabular-nums"
+                                            >
                                                 {formatDzd(
                                                     row.current_price_dzd,
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-right">
+                                            <TableCell className="text-end">
                                                 <div className="inline-flex items-center gap-1">
                                                     <Button
                                                         type="button"
@@ -885,12 +968,16 @@ export default function StoreGoldPrices({
                                                         {isEditing ? (
                                                             <>
                                                                 <X data-icon="inline-start" />
-                                                                Fermer
+                                                                {t(
+                                                                    'store_gold_prices.close_btn',
+                                                                )}
                                                             </>
                                                         ) : (
                                                             <>
                                                                 <Pencil data-icon="inline-start" />
-                                                                Modifier
+                                                                {t(
+                                                                    'store_gold_prices.edit_btn',
+                                                                )}
                                                             </>
                                                         )}
                                                     </Button>
@@ -919,7 +1006,9 @@ export default function StoreGoldPrices({
                                                                 ? 'rounded-none'
                                                                 : 'rounded-none text-destructive hover:text-destructive'
                                                         }
-                                                        title="Supprimer"
+                                                        title={t(
+                                                            'store_gold_prices.delete_title',
+                                                        )}
                                                     >
                                                         <Trash2 className="size-4" />
                                                     </Button>
@@ -932,32 +1021,33 @@ export default function StoreGoldPrices({
                                             <TableRow className="bg-destructive/5 hover:bg-destructive/5">
                                                 <TableCell
                                                     colSpan={7}
-                                                    className="border-l-2 border-l-destructive p-4"
+                                                    className="border-s-2 border-s-destructive p-4"
                                                 >
                                                     <div className="flex animate-in flex-wrap items-center justify-between gap-3 duration-150 fade-in slide-in-from-top-1">
                                                         <p className="text-xs text-foreground">
-                                                            Supprimer
-                                                            définitivement le
-                                                            tarif{' '}
+                                                            {t(
+                                                                'store_gold_prices.delete_confirm_prefix',
+                                                            )}{' '}
                                                             <strong className="uppercase">
                                                                 {row.purity}
                                                             </strong>{' '}
                                                             ·{' '}
                                                             <strong>
-                                                                {ORIGIN_LABELS[
-                                                                    row.origin
-                                                                ] ?? row.origin}
+                                                                {originLabel(
+                                                                    row.origin,
+                                                                )}
                                                             </strong>{' '}
                                                             ·{' '}
                                                             <strong>
-                                                                {DIRECTION_LABELS[
-                                                                    row
-                                                                        .direction
-                                                                ] ??
-                                                                    row.direction}
+                                                                {directionLabel(
+                                                                    row.direction,
+                                                                )}
                                                             </strong>{' '}
                                                             (
-                                                            <span className="tabular-nums">
+                                                            <span
+                                                                dir="ltr"
+                                                                className="tabular-nums"
+                                                            >
                                                                 {formatDzd(
                                                                     row.current_price_dzd,
                                                                 )}
@@ -976,7 +1066,9 @@ export default function StoreGoldPrices({
                                                                 }
                                                                 className="rounded-none bg-card"
                                                             >
-                                                                Annuler
+                                                                {t(
+                                                                    'store_gold_prices.cancel_btn',
+                                                                )}
                                                             </Button>
                                                             <Button
                                                                 type="button"
@@ -995,8 +1087,9 @@ export default function StoreGoldPrices({
                                                                 }}
                                                                 className="rounded-none"
                                                             >
-                                                                Confirmer la
-                                                                suppression
+                                                                {t(
+                                                                    'store_gold_prices.confirm_delete_btn',
+                                                                )}
                                                             </Button>
                                                         </div>
                                                     </div>
@@ -1009,7 +1102,7 @@ export default function StoreGoldPrices({
                                             <TableRow className="bg-background hover:bg-background">
                                                 <TableCell
                                                     colSpan={7}
-                                                    className="border-l-2 border-l-primary p-5"
+                                                    className="border-s-2 border-s-primary p-5"
                                                 >
                                                     <form
                                                         onSubmit={submitEdit}
@@ -1017,34 +1110,41 @@ export default function StoreGoldPrices({
                                                     >
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                                             <div className="text-xs font-semibold tracking-wider text-primary uppercase">
-                                                                Modifier{' '}
-                                                                {row.purity.toUpperCase()}{' '}
-                                                                ·{' '}
-                                                                {ORIGIN_LABELS[
-                                                                    row.origin
-                                                                ] ??
-                                                                    row.origin}{' '}
-                                                                ·{' '}
-                                                                {DIRECTION_LABELS[
-                                                                    row
-                                                                        .direction
-                                                                ] ??
-                                                                    row.direction}
+                                                                {t(
+                                                                    'store_gold_prices.editing_header',
+                                                                    {
+                                                                        purity: row.purity.toUpperCase(),
+                                                                        origin: originLabel(
+                                                                            row.origin,
+                                                                        ),
+                                                                        direction:
+                                                                            directionLabel(
+                                                                                row.direction,
+                                                                            ),
+                                                                    },
+                                                                )}
                                                             </div>
                                                             {editPreviewDzd && (
-                                                                <div className="border border-primary/40 bg-accent px-3 py-1 text-xs font-bold tabular-nums">
-                                                                    Nouvel
-                                                                    aperçu :{' '}
-                                                                    {formatDzd(
-                                                                        editPreviewDzd,
-                                                                    )}{' '}
-                                                                    / g
+                                                                <div
+                                                                    dir="ltr"
+                                                                    className="border border-primary/40 bg-accent px-3 py-1 text-xs font-bold tabular-nums"
+                                                                >
+                                                                    {t(
+                                                                        'store_gold_prices.new_preview_badge',
+                                                                        {
+                                                                            price: formatDzd(
+                                                                                editPreviewDzd,
+                                                                            ),
+                                                                        },
+                                                                    )}
                                                                 </div>
                                                             )}
                                                         </div>
 
                                                         <PricingModeSelector
-                                                            label="Mode de calcul"
+                                                            label={t(
+                                                                'store_gold_prices.edit_mode_label',
+                                                            )}
                                                             value={
                                                                 editForm.data
                                                                     .pricing_mode
@@ -1063,14 +1163,14 @@ export default function StoreGoldPrices({
                                                             'fixed' ? (
                                                                 <div className="flex flex-col gap-1.5">
                                                                     <Label>
-                                                                        Prix
-                                                                        fixe
-                                                                        (DZD /
-                                                                        g)
+                                                                        {t(
+                                                                            'store_gold_prices.fixed_price_label',
+                                                                        )}
                                                                     </Label>
                                                                     <Input
                                                                         type="number"
                                                                         step="0.01"
+                                                                        dir="ltr"
                                                                         value={
                                                                             editForm
                                                                                 .data
@@ -1094,12 +1194,14 @@ export default function StoreGoldPrices({
                                                                 <>
                                                                     <div className="flex flex-col gap-1.5">
                                                                         <Label>
-                                                                            Ajustement
-                                                                            (%)
+                                                                            {t(
+                                                                                'store_gold_prices.edit_adj_pct_label',
+                                                                            )}
                                                                         </Label>
                                                                         <Input
                                                                             type="number"
                                                                             step="0.1"
+                                                                            dir="ltr"
                                                                             value={
                                                                                 editForm
                                                                                     .data
@@ -1120,14 +1222,14 @@ export default function StoreGoldPrices({
                                                                     </div>
                                                                     <div className="flex flex-col gap-1.5">
                                                                         <Label>
-                                                                            Ajustement
-                                                                            fixe
-                                                                            (DZD
-                                                                            / g)
+                                                                            {t(
+                                                                                'store_gold_prices.edit_adj_dzd_label',
+                                                                            )}
                                                                         </Label>
                                                                         <Input
                                                                             type="number"
                                                                             step="10"
+                                                                            dir="ltr"
                                                                             value={
                                                                                 editForm
                                                                                     .data
@@ -1171,11 +1273,9 @@ export default function StoreGoldPrices({
                                                                     }
                                                                 />
                                                                 <span>
-                                                                    Publier dans
-                                                                    le
-                                                                    comparateur
-                                                                    et sur la
-                                                                    vitrine
+                                                                    {t(
+                                                                        'store_gold_prices.publish_checkbox',
+                                                                    )}
                                                                 </span>
                                                             </label>
                                                             <div className="flex items-center gap-2">
@@ -1190,7 +1290,9 @@ export default function StoreGoldPrices({
                                                                     }
                                                                     className="rounded-none"
                                                                 >
-                                                                    Annuler
+                                                                    {t(
+                                                                        'store_gold_prices.cancel_btn',
+                                                                    )}
                                                                 </Button>
                                                                 <Button
                                                                     type="submit"
@@ -1200,7 +1302,9 @@ export default function StoreGoldPrices({
                                                                     }
                                                                     className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
                                                                 >
-                                                                    Enregistrer
+                                                                    {t(
+                                                                        'store_gold_prices.save_btn',
+                                                                    )}
                                                                 </Button>
                                                             </div>
                                                         </div>
@@ -1222,14 +1326,22 @@ export default function StoreGoldPrices({
                     <div>
                         <h2 className="flex items-center gap-2 text-sm font-bold">
                             <Monitor className="size-4 text-primary" />
-                            Aperçu de l&apos;écran vitrine (TV / Porte)
+                            {t('store_gold_prices.display_preview_title')}
                         </h2>
                         <p className="text-xs text-muted-foreground">
-                            Ce que voient vos clients sur votre écran en magasin
-                            ({publishedDisplayPrices.length} tarif
-                            {publishedDisplayPrices.length > 1 ? 's' : ''}{' '}
-                            publié
-                            {publishedDisplayPrices.length > 1 ? 's' : ''}).
+                            {publishedDisplayPrices.length > 1
+                                ? t(
+                                      'store_gold_prices.display_preview_sub_plural',
+                                      {
+                                          count: publishedDisplayPrices.length,
+                                      },
+                                  )
+                                : t(
+                                      'store_gold_prices.display_preview_sub_singular',
+                                      {
+                                          count: publishedDisplayPrices.length,
+                                      },
+                                  )}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1241,8 +1353,8 @@ export default function StoreGoldPrices({
                             className="rounded-none"
                         >
                             {showDisplayPreview
-                                ? "Masquer l'aperçu"
-                                : "Afficher l'aperçu"}
+                                ? t('store_gold_prices.hide_preview_btn')
+                                : t('store_gold_prices.show_preview_btn')}
                         </Button>
                         <Button
                             size="sm"
@@ -1255,7 +1367,7 @@ export default function StoreGoldPrices({
                                 rel="noreferrer"
                             >
                                 <Monitor data-icon="inline-start" />
-                                Ouvrir en plein écran
+                                {t('store_gold_prices.open_fullscreen_btn')}
                             </a>
                         </Button>
                     </div>

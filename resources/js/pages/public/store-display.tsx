@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import StoreDisplayBoard, {
     type DisplayBoardPrice,
 } from '@/components/store-display-board';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DisplayProps {
     store: {
@@ -23,6 +24,7 @@ interface DisplayProps {
 }
 
 export default function StoreDisplay(initialProps: DisplayProps) {
+    const { t } = useTranslation();
     const [prices, setPrices] = useState<DisplayBoardPrice[]>(
         initialProps.gold_prices,
     );
@@ -65,7 +67,9 @@ export default function StoreDisplay(initialProps: DisplayProps) {
     return (
         <>
             <Head
-                title={`${initialProps.store.name} - Tableau des prix de l'or`}
+                title={t('store_display.head_title', {
+                    store: initialProps.store.name,
+                })}
             />
             <StoreDisplayBoard
                 store={initialProps.store}

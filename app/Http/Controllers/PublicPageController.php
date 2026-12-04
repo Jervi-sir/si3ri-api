@@ -7,6 +7,7 @@ use App\Enums\GoldOrigin;
 use App\Enums\GoldPurity;
 use App\Enums\ProductStatus;
 use App\Enums\StoreStatus;
+use App\Http\Controllers\Api\GoldMarketController;
 use App\Models\GoldPriceSnapshot;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -107,6 +108,17 @@ class PublicPageController extends Controller
     {
         return $this->respond($request, 'public/gold-history', [
             'market' => $this->marketPayload(),
+        ]);
+    }
+
+    /**
+     * Real-time feeling scrollable XAU/USD feed backed by PostgreSQL snapshots (`/gold/live`).
+     */
+    public function goldLive(Request $request): Response|JsonResponse
+    {
+        return $this->respond($request, 'public/gold-live', [
+            'market' => $this->marketPayload(),
+            'initial_feed' => GoldMarketController::buildSnapshotFeed(15, 1),
         ]);
     }
 

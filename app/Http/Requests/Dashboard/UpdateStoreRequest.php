@@ -26,6 +26,12 @@ class UpdateStoreRequest extends FormRequest
             'wilaya_code' => ['required', 'string', Rule::in(Wilayas::codes())],
             'commune_code' => ['nullable', 'string', 'max:16'],
             'address' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'logo' => ['nullable', 'image', 'max:4096'],
+            'cover' => ['nullable', 'image', 'max:5120'],
+            'remove_logo' => ['sometimes', 'boolean'],
+            'remove_cover' => ['sometimes', 'boolean'],
             'is_published' => ['sometimes', 'boolean'],
         ];
     }

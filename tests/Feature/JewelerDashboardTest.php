@@ -17,7 +17,9 @@ use App\Models\StoreGoldPrice;
 use App\Models\StoreGoldPriceHistory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -220,4 +222,91 @@ it('paginates international market snapshots on the store market page', function
     $page2->assertOk()
         ->assertJsonCount(5, 'snapshots.data')
         ->assertJsonPath('snapshots.current_page', 2);
+});
+
+it('supports promoting products for the storefront carousel in dashboard CRUD and public storefront', function () {
+    $owner = User::factory()->create();
+    $store = Store::factory()->create([
+        'owner_id' => $owner->id,
+        'status' => StoreStatus::Active,
+        'is_published' => true,
+    ]);
+
+    $create = $this->actingAs($owner)->postJson(route('dashboard.stores.products.store', $store), [
+        'name' => 'Parure Royale 18k',
+        'origin' => 'italian',
+        'pricing_mode' => 'fixed',
+        'fixed_price_dzd' => 195000,
+        'status' => 'published',
+        'is_available' => true,
+        'is_promoted' => true,
+    ]);
+    $create->assertCreated();
+
+    $product = Product::query()->findOrFail($create->json('product_id'));
+    expect($product->is_promoted)->toBeTrue();
+
+    // Dashboard overview exposes promoted_products
+    $show = $this->actingAs($owner)->getJson(route('dashboard.stores.show', $store));
+    $show->assertOk()
+        ->assertJsonPath('stats.promoted_products_count', 1)
+        ->assertJsonPath('promoted_products.0.name', 'Parure Royale 18k');
+
+    // Public storefront exposes is_promoted
+    $public = $this->getJson(route('stores.show', $store->slug));
+    $public->assertOk()
+        ->assertJsonPath('products.0.is_promoted', true);
+
+    // Unpromoting via update works
+    $this->actingAs($owner)->putJson(route('dashboard.stores.products.update', [$store, $product]), [
+        'name' => 'Parure Royale 18k',
+        'origin' => 'italian',
+        'pricing_mode' => 'fixed',
+        'fixed_price_dzd' => 195000,
+        'status' => 'published',
+        'is_available' => true,
+        'is_promoted' => false,
+    ])->assertOk();
+
+    expect($product->fresh()->is_promoted)->toBeFalse();
+});
+
+it('uploads store logo, cover image, and saves exact GPS coordinates for the storefront', function () {
+    Storage::fake('public');
+
+    $owner = User::factory()->create();
+    $store = Store::factory()->create([
+        'owner_id' => $owner->id,
+        'wilaya_code' => '16',
+        'status' => StoreStatus::Active,
+        'is_published' => true,
+    ]);
+
+    $response = $this->actingAs($owner)->postJson(route('dashboard.stores.update', $store), [
+        '_method' => 'put',
+        'name' => 'Maison Orfèvre Alger',
+        'wilaya_code' => '16',
+        'address' => 'Rue Didouche Mourad',
+        'latitude' => '36.765432',
+        'longitude' => '3.054321',
+        'is_published' => true,
+        'logo' => UploadedFile::fake()->image('logo.jpg', 400, 400),
+        'cover' => UploadedFile::fake()->image('cover.jpg', 1200, 400),
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('store.name', 'Maison Orfèvre Alger')
+        ->assertJsonPath('store.latitude', '36.7654320')
+        ->assertJsonPath('store.longitude', '3.0543210');
+
+    $fresh = $store->fresh();
+    expect($fresh->logo_url)->not->toBeNull();
+    expect($fresh->cover_url)->not->toBeNull();
+
+    $public = $this->getJson(route('stores.show', $fresh->slug));
+    $public->assertOk()
+        ->assertJsonPath('store.logo_url', $fresh->logo_url)
+        ->assertJsonPath('store.cover_url', $fresh->cover_url)
+        ->assertJsonPath('store.latitude', '36.7654320')
+        ->assertJsonPath('store.longitude', '3.0543210');
 });

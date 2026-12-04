@@ -33,6 +33,7 @@ class UpsertProductRequest extends FormRequest
             'craftsmanship_fee_dzd' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'status' => ['required', Rule::enum(ProductStatus::class)],
             'is_available' => ['sometimes', 'boolean'],
+            'is_promoted' => ['sometimes', 'boolean'],
             'media_urls' => ['nullable', 'array', 'max:8'],
             'media_urls.*' => ['string', 'max:2048'],
             'images' => ['nullable', 'array', 'max:6'],

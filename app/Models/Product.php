@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property string $craftsmanship_fee_dzd
  * @property ProductStatus $status
  * @property bool $is_available
+ * @property bool $is_promoted
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -49,6 +50,7 @@ use Illuminate\Support\Carbon;
     'craftsmanship_fee_dzd',
     'status',
     'is_available',
+    'is_promoted',
 ])]
 class Product extends Model
 {
@@ -66,6 +68,7 @@ class Product extends Model
             'craftsmanship_fee_dzd' => 'decimal:2',
             'status' => ProductStatus::class,
             'is_available' => 'boolean',
+            'is_promoted' => 'boolean',
         ];
     }
 

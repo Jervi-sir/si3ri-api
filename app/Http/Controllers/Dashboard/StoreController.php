@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,13 +78,31 @@ class StoreController extends Controller
 
         $store->load(['activeSubscription.plan']);
 
+        $promotedProducts = $store->products()
+            ->where('is_promoted', true)
+            ->with('media')
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn ($p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'slug' => $p->slug,
+                'status' => $p->status->value,
+                'image_url' => $p->media->first()?->url,
+            ])
+            ->values()
+            ->all();
+
         $payload = [
             'store' => $this->formatOwnerStore($store),
             'stats' => [
                 'gold_prices_count' => $store->goldPrices()->count(),
                 'products_count' => $store->products()->count(),
                 'published_products_count' => $store->products()->where('status', 'published')->count(),
+                'promoted_products_count' => $store->products()->where('is_promoted', true)->count(),
             ],
+            'promoted_products' => $promotedProducts,
             'active_subscription' => $store->activeSubscription ? [
                 'id' => $store->activeSubscription->id,
                 'plan_name' => $store->activeSubscription->plan?->name,
@@ -109,6 +128,28 @@ class StoreController extends Controller
         $validated = $request->validated();
         $wantsPublished = (bool) ($validated['is_published'] ?? $store->is_published);
 
+        $logoUrl = $store->logo_url;
+        if ($request->boolean('remove_logo')) {
+            $logoUrl = null;
+        }
+        if ($request->hasFile('logo')) {
+            $path = $request->file('logo')?->store('stores/logos', 'public');
+            if (is_string($path)) {
+                $logoUrl = Storage::disk('public')->url($path);
+            }
+        }
+
+        $coverUrl = $store->cover_url;
+        if ($request->boolean('remove_cover')) {
+            $coverUrl = null;
+        }
+        if ($request->hasFile('cover')) {
+            $path = $request->file('cover')?->store('stores/covers', 'public');
+            if (is_string($path)) {
+                $coverUrl = Storage::disk('public')->url($path);
+            }
+        }
+
         $store->update([
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
@@ -117,6 +158,14 @@ class StoreController extends Controller
             'wilaya_code' => $validated['wilaya_code'],
             'commune_code' => $validated['commune_code'] ?? null,
             'address' => $validated['address'] ?? null,
+            'latitude' => array_key_exists('latitude', $validated) && $validated['latitude'] !== null && $validated['latitude'] !== ''
+                ? $validated['latitude']
+                : null,
+            'longitude' => array_key_exists('longitude', $validated) && $validated['longitude'] !== null && $validated['longitude'] !== ''
+                ? $validated['longitude']
+                : null,
+            'logo_url' => $logoUrl,
+            'cover_url' => $coverUrl,
             'is_published' => $store->canBePublished() ? $wantsPublished : false,
         ]);
 
@@ -187,6 +236,10 @@ class StoreController extends Controller
             'wilaya_name' => Wilayas::name($store->wilaya_code),
             'commune_code' => $store->commune_code,
             'address' => $store->address,
+            'latitude' => $store->latitude !== null ? (string) $store->latitude : null,
+            'longitude' => $store->longitude !== null ? (string) $store->longitude : null,
+            'logo_url' => $store->logo_url,
+            'cover_url' => $store->cover_url,
             'status' => $store->status->value,
             'status_label' => $store->status->label(),
             'verified_at' => $store->verified_at?->toIso8601String(),

@@ -5,6 +5,7 @@ import {
     ExternalLink,
     Eye,
     ImagePlus,
+    Star,
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -45,6 +46,7 @@ interface ProductEditData {
     computed_price_dzd: string | null;
     status: string;
     is_available: boolean;
+    is_promoted: boolean;
     views_count: number;
     unique_visitors_count: number;
     media: Array<{ id: string; url: string; type: string; sort_order: number }>;
@@ -84,6 +86,7 @@ export default function ProductEdit({
     );
     const [status, setStatus] = useState(product.status);
     const [isAvailable, setIsAvailable] = useState(product.is_available);
+    const [isPromoted, setIsPromoted] = useState(product.is_promoted);
 
     const [existingUrls, setExistingUrls] = useState<string[]>(
         product.media.map((m) => m.url),
@@ -155,6 +158,7 @@ export default function ProductEdit({
                 craftsmanship_fee_dzd: craftsmanshipFeeDzd || '0',
                 status,
                 is_available: isAvailable,
+                is_promoted: isPromoted,
                 sync_media: true,
                 media_urls: existingUrls,
                 images: newFiles,
@@ -189,6 +193,15 @@ export default function ProductEdit({
                 </Button>
 
                 <div className="flex items-center gap-2">
+                    {isPromoted && (
+                        <Badge
+                            variant="outline"
+                            className="gap-1 rounded-none border-primary text-primary"
+                        >
+                            <Star className="size-3 fill-primary" />
+                            Carrousel
+                        </Badge>
+                    )}
                     <Badge variant="outline" className="rounded-none uppercase">
                         {product.status}
                     </Badge>
@@ -524,6 +537,23 @@ export default function ProductEdit({
                         onChange={(e) => setDescription(e.target.value)}
                     />
                 </div>
+
+                <label className="flex items-center gap-2.5 border border-border bg-background px-4 py-3 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={isPromoted}
+                        onChange={(e) => setIsPromoted(e.target.checked)}
+                        className="size-4 accent-primary"
+                    />
+                    <Star className="size-4 shrink-0 text-primary" />
+                    <span>
+                        <strong>Mettre en avant dans le carrousel</strong>{' '}
+                        <span className="text-xs text-muted-foreground">
+                            (affiché en vedette en haut de votre vitrine
+                            publique)
+                        </span>
+                    </span>
+                </label>
 
                 <div className="flex justify-end">
                     <Button

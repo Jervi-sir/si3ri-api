@@ -7,6 +7,7 @@ import {
     ImagePlus,
     Pencil,
     Plus,
+    Star,
     Trash2,
     X,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ interface ProductRow {
     computed_price_dzd: string | null;
     status: string;
     is_available: boolean;
+    is_promoted: boolean;
     views_count: number;
     unique_visitors_count: number;
     media: Array<{ id: string; url: string; type: string; sort_order: number }>;
@@ -78,6 +80,7 @@ export default function StoreProducts({
         craftsmanship_fee_dzd: string;
         status: string;
         is_available: boolean;
+        is_promoted: boolean;
         images: File[];
     }>({
         category_id: categories[0]?.id ?? '',
@@ -91,6 +94,7 @@ export default function StoreProducts({
         craftsmanship_fee_dzd: '0',
         status: 'published',
         is_available: true,
+        is_promoted: false,
         images: [],
     });
 
@@ -521,6 +525,25 @@ export default function StoreProducts({
                         />
                     </div>
 
+                    <label className="flex items-center gap-2.5 border border-border bg-background px-4 py-3 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={data.is_promoted}
+                            onChange={(e) =>
+                                setData('is_promoted', e.target.checked)
+                            }
+                            className="size-4 accent-primary"
+                        />
+                        <Star className="size-4 shrink-0 text-primary" />
+                        <span>
+                            <strong>Mettre en avant dans le carrousel</strong>{' '}
+                            <span className="text-xs text-muted-foreground">
+                                (affiché en vedette en haut de votre vitrine
+                                publique)
+                            </span>
+                        </span>
+                    </label>
+
                     <div className="flex justify-end gap-2">
                         <Button
                             type="button"
@@ -616,17 +639,28 @@ export default function StoreProducts({
                                                 : 'Fixe'}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge
-                                                variant={
-                                                    product.status ===
-                                                    'published'
-                                                        ? 'default'
-                                                        : 'secondary'
-                                                }
-                                                className="rounded-none"
-                                            >
-                                                {product.status}
-                                            </Badge>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <Badge
+                                                    variant={
+                                                        product.status ===
+                                                        'published'
+                                                            ? 'default'
+                                                            : 'secondary'
+                                                    }
+                                                    className="rounded-none"
+                                                >
+                                                    {product.status}
+                                                </Badge>
+                                                {product.is_promoted && (
+                                                    <Badge
+                                                        variant="outline"
+                                                        className="gap-1 rounded-none border-primary text-primary"
+                                                    >
+                                                        <Star className="size-3 fill-primary" />
+                                                        Carrousel
+                                                    </Badge>
+                                                )}
+                                            </div>
                                         </TableCell>
                                         <TableCell className="text-xs tabular-nums">
                                             <span className="inline-flex items-center gap-1 font-semibold">

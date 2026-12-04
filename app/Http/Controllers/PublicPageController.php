@@ -111,12 +111,13 @@ class PublicPageController extends Controller
     }
 
     /**
-     * Algerian jeweler gold price comparator (`/gold/prices`).
+     * Algerian jeweler gold price comparator & calculator (`/gold/prices`).
      */
     public function goldPrices(Request $request): Response|JsonResponse
     {
         return $this->respond($request, 'public/gold-prices', [
             'market' => $this->marketPayload(),
+            'show_calculator' => $request->boolean('calculator'),
             'initial_filters' => [
                 'wilaya_code' => $request->string('wilaya_code')->toString(),
                 'purity' => $request->string('purity', '18k')->toString(),
@@ -127,12 +128,19 @@ class PublicPageController extends Controller
     }
 
     /**
-     * Exact decimal gold value calculator (`/gold/calculator`).
+     * Exact decimal gold value calculator (`/gold/calculator`) — unified with `/gold/prices`.
      */
     public function goldCalculator(Request $request): Response|JsonResponse
     {
-        return $this->respond($request, 'public/gold-calculator', [
+        return $this->respond($request, 'public/gold-prices', [
             'market' => $this->marketPayload(),
+            'show_calculator' => true,
+            'initial_filters' => [
+                'wilaya_code' => $request->string('wilaya_code')->toString(),
+                'purity' => $request->string('purity', '18k')->toString(),
+                'origin' => $request->string('origin')->toString(),
+                'direction' => $request->string('direction', 'sell')->toString(),
+            ],
         ]);
     }
 
@@ -183,6 +191,49 @@ class PublicPageController extends Controller
             ->values()
             ->all();
 
+        $storesQuery = Store::query()
+            ->publiclyVisible()
+            ->select(['id', 'name', 'slug', 'description', 'wilaya_code', 'address', 'phone', 'latitude', 'longitude', 'logo_url', 'verified_at'])
+            ->with([
+                'goldPrices' => fn ($q) => $q
+                    ->where('is_published', true)
+                    ->where('purity', GoldPurity::K18)
+                    ->where('direction', GoldDirection::Sell)
+                    ->whereNotNull('current_price_dzd')
+                    ->orderBy('current_price_dzd'),
+            ])
+            ->withCount([
+                'goldPrices' => fn ($q) => $q->where('is_published', true),
+                'products' => fn ($q) => $q->where('status', ProductStatus::Published),
+            ]);
+
+        if ($wilaya !== '') {
+            $storesQuery->where('wilaya_code', $wilaya);
+        }
+
+        $stores = $storesQuery->orderBy('name')->limit(100)->get()
+            ->map(fn (Store $s): array => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'slug' => $s->slug,
+                'description' => $s->description,
+                'wilaya_code' => $s->wilaya_code,
+                'wilaya_name' => Wilayas::name($s->wilaya_code),
+                'address' => $s->address,
+                'phone' => $s->phone,
+                'latitude' => $s->latitude !== null ? (string) $s->latitude : null,
+                'longitude' => $s->longitude !== null ? (string) $s->longitude : null,
+                'logo_url' => $s->logo_url,
+                'verified_at' => $s->verified_at?->toIso8601String(),
+                'gold_prices_count' => $s->gold_prices_count,
+                'products_count' => $s->products_count,
+                'starting_price_18k' => $s->goldPrices->first()?->current_price_dzd !== null
+                    ? (string) $s->goldPrices->first()->current_price_dzd
+                    : null,
+            ])
+            ->values()
+            ->all();
+
         $categories = ProductCategory::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
@@ -191,6 +242,7 @@ class PublicPageController extends Controller
 
         return $this->respond($request, 'public/marketplace', [
             'products' => $products,
+            'stores' => $stores,
             'categories' => $categories,
             'filters' => [
                 'wilaya_code' => $wilaya,
@@ -273,7 +325,15 @@ class PublicPageController extends Controller
 
         $query = Store::query()
             ->publiclyVisible()
-            ->select(['id', 'name', 'slug', 'description', 'wilaya_code', 'address', 'phone', 'logo_url', 'verified_at'])
+            ->select(['id', 'name', 'slug', 'description', 'wilaya_code', 'address', 'phone', 'latitude', 'longitude', 'logo_url', 'verified_at'])
+            ->with([
+                'goldPrices' => fn ($q) => $q
+                    ->where('is_published', true)
+                    ->where('purity', GoldPurity::K18)
+                    ->where('direction', GoldDirection::Sell)
+                    ->whereNotNull('current_price_dzd')
+                    ->orderBy('current_price_dzd'),
+            ])
             ->withCount([
                 'goldPrices' => fn ($q) => $q->where('is_published', true),
                 'products' => fn ($q) => $q->where('status', ProductStatus::Published),
@@ -293,10 +353,15 @@ class PublicPageController extends Controller
                 'wilaya_name' => Wilayas::name($s->wilaya_code),
                 'address' => $s->address,
                 'phone' => $s->phone,
+                'latitude' => $s->latitude !== null ? (string) $s->latitude : null,
+                'longitude' => $s->longitude !== null ? (string) $s->longitude : null,
                 'logo_url' => $s->logo_url,
                 'verified_at' => $s->verified_at?->toIso8601String(),
                 'gold_prices_count' => $s->gold_prices_count,
                 'products_count' => $s->products_count,
+                'starting_price_18k' => $s->goldPrices->first()?->current_price_dzd !== null
+                    ? (string) $s->goldPrices->first()->current_price_dzd
+                    : null,
             ])
             ->values()
             ->all();
@@ -320,6 +385,7 @@ class PublicPageController extends Controller
         abort_unless(($store->status === StoreStatus::Active && $store->is_published) || $canPreview, 404);
 
         $store->load([
+            'owner:id,first_name,last_name',
             'goldPrices' => fn ($q) => $q->where('is_published', true)->whereNotNull('current_price_dzd')->orderBy('purity'),
             'products' => fn ($q) => $q->where('status', ProductStatus::Published)->where('is_available', true)->with(['category:id,name_fr', 'media'])->latest(),
         ]);
@@ -327,8 +393,36 @@ class PublicPageController extends Controller
         $products = $store->products->map(function (Product $p) use ($store): array {
             $p->setRelation('store', $store);
 
-            return $this->formatPublicProduct($p);
+            return [
+                ...$this->formatPublicProduct($p),
+                'description' => $p->description,
+                'is_promoted' => $p->is_promoted,
+            ];
         })->values()->all();
+
+        $otherStores = Store::query()
+            ->publiclyVisible()
+            ->where('owner_id', $store->owner_id)
+            ->where('id', '!=', $store->id)
+            ->select(['id', 'name', 'slug', 'wilaya_code', 'address', 'logo_url'])
+            ->withCount([
+                'products' => fn ($q) => $q->where('status', ProductStatus::Published),
+            ])
+            ->orderBy('name')
+            ->limit(6)
+            ->get()
+            ->map(fn (Store $other): array => [
+                'id' => $other->id,
+                'name' => $other->name,
+                'slug' => $other->slug,
+                'wilaya_code' => $other->wilaya_code,
+                'wilaya_name' => Wilayas::name($other->wilaya_code),
+                'address' => $other->address,
+                'logo_url' => $other->logo_url,
+                'products_count' => $other->products_count,
+            ])
+            ->values()
+            ->all();
 
         return $this->respond($request, 'public/store', [
             'store' => [
@@ -341,7 +435,11 @@ class PublicPageController extends Controller
                 'address' => $store->address,
                 'phone' => $store->phone,
                 'email' => $store->email,
+                'latitude' => $store->latitude !== null ? (string) $store->latitude : null,
+                'longitude' => $store->longitude !== null ? (string) $store->longitude : null,
                 'logo_url' => $store->logo_url,
+                'cover_url' => $store->cover_url,
+                'owner_name' => $store->owner?->name,
                 'verified_at' => $store->verified_at?->toIso8601String(),
             ],
             'gold_prices' => $store->goldPrices->map(fn (StoreGoldPrice $row): array => [
@@ -353,6 +451,84 @@ class PublicPageController extends Controller
                 'updated_at' => $row->updated_at?->toIso8601String(),
             ])->values()->all(),
             'products' => $products,
+            'other_stores' => $otherStores,
+        ]);
+    }
+
+    /**
+     * Store-scoped marketplace catalog (`/stores/{store:slug}/products`) - strictly NEVER exposes usd_dzd_rate.
+     */
+    public function storeProducts(Request $request, Store $store): Response|JsonResponse
+    {
+        $canPreview = $request->user() !== null
+            && ($store->owner_id === $request->user()->id || $request->user()->isAdmin());
+
+        abort_unless(($store->status === StoreStatus::Active && $store->is_published) || $canPreview, 404);
+
+        $category = $request->string('category')->toString();
+        $purity = $request->string('purity')->toString();
+        $origin = $request->string('origin')->toString();
+        $search = $request->string('q')->toString();
+
+        $store->load('goldPrices');
+
+        $query = $store->products()
+            ->with(['category:id,name_fr,slug', 'media'])
+            ->where('status', ProductStatus::Published)
+            ->where('is_available', true);
+
+        if ($category !== '') {
+            $query->whereHas('category', fn ($q) => $q->where('slug', $category));
+        }
+
+        if ($purity !== '' && GoldPurity::tryFrom($purity) !== null) {
+            $query->where('purity', $purity);
+        }
+
+        if ($origin !== '' && GoldOrigin::tryFrom($origin) !== null) {
+            $query->where('origin', $origin);
+        }
+
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $products = $query->latest()->limit(120)->get()
+            ->map(function (Product $p) use ($store): array {
+                $p->setRelation('store', $store);
+
+                return $this->formatPublicProduct($p);
+            })
+            ->values()
+            ->all();
+
+        $categories = ProductCategory::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name_fr', 'slug'])
+            ->toArray();
+
+        return $this->respond($request, 'public/marketplace', [
+            'products' => $products,
+            'stores' => [],
+            'categories' => $categories,
+            'active_store' => [
+                'id' => $store->id,
+                'name' => $store->name,
+                'slug' => $store->slug,
+                'wilaya_code' => $store->wilaya_code,
+                'wilaya_name' => Wilayas::name($store->wilaya_code),
+                'address' => $store->address,
+                'phone' => $store->phone,
+                'logo_url' => $store->logo_url,
+            ],
+            'filters' => [
+                'wilaya_code' => '',
+                'category' => $category,
+                'purity' => $purity,
+                'origin' => $origin,
+                'q' => $search,
+            ],
         ]);
     }
 

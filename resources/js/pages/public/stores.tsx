@@ -1,28 +1,26 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { MapPin, ShieldCheck } from 'lucide-react';
+import { LayoutGrid, Map as MapIcon, MapPin, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import AlgeriaStoresMap, {
+    type MapStoreItem,
+} from '@/components/algeria-stores-map';
+import { Badge } from '@/components/ui/badge';
 import PublicLayout from '@/layouts/PublicLayout';
+import { formatDzd } from '@/lib/gold-math';
 import { WILAYAS } from '@/lib/wilayas';
-
-interface StoreCard {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    wilaya_code: string;
-    wilaya_name: string | null;
-    address: string | null;
-    phone: string | null;
-    gold_prices_count: number;
-    products_count: number;
-}
 
 export default function StoresDirectory({
     stores,
     filters,
 }: {
-    stores: StoreCard[];
+    stores: MapStoreItem[];
     filters: { wilaya_code: string };
 }) {
+    const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
+    const [selectedStoreId, setSelectedStoreId] = useState<string | null>(
+        stores[0]?.id ?? null,
+    );
+
     return (
         <PublicLayout>
             <Head title="Bijoutiers vérifiés en Algérie - Si3ri" />
@@ -37,29 +35,149 @@ export default function StoresDirectory({
                             Bijoutiers partenaires en Algérie
                         </h1>
                     </div>
-                    <select
-                        value={filters.wilaya_code}
-                        onChange={(e) =>
-                            router.get(
-                                '/stores',
-                                { wilaya_code: e.target.value || undefined },
-                                { preserveState: true },
-                            )
-                        }
-                        className="h-9 border border-input bg-card px-3 text-sm"
-                    >
-                        <option value="">Toutes les wilayas</option>
-                        {WILAYAS.map((w) => (
-                            <option key={w.code} value={w.code}>
-                                {w.code} - {w.name}
-                            </option>
-                        ))}
-                    </select>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="inline-flex border border-border bg-card p-0.5">
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('map')}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${
+                                    viewMode === 'map'
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <MapIcon className="size-3.5" />
+                                Carte + Liste
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('grid')}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${
+                                    viewMode === 'grid'
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <LayoutGrid className="size-3.5" />
+                                Grille
+                            </button>
+                        </div>
+
+                        <select
+                            value={filters.wilaya_code}
+                            onChange={(e) =>
+                                router.get(
+                                    '/stores',
+                                    {
+                                        wilaya_code:
+                                            e.target.value || undefined,
+                                    },
+                                    { preserveState: true },
+                                )
+                            }
+                            className="h-9 border border-input bg-card px-3 text-sm"
+                        >
+                            <option value="">Toutes les wilayas</option>
+                            {WILAYAS.map((w) => (
+                                <option key={w.code} value={w.code}>
+                                    {w.code} - {w.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
                 {stores.length === 0 ? (
                     <div className="border border-border bg-card p-12 text-center text-sm text-muted-foreground">
                         Aucun bijoutier vérifié trouvé dans cette wilaya.
+                    </div>
+                ) : viewMode === 'map' ? (
+                    <div className="grid gap-6 lg:grid-cols-12">
+                        <div className="flex flex-col gap-3 lg:col-span-5 lg:max-h-[540px] lg:overflow-y-auto lg:pr-1">
+                            {stores.map((store) => {
+                                const isSelected = store.id === selectedStoreId;
+                                return (
+                                    <div
+                                        key={store.id}
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() =>
+                                            setSelectedStoreId(store.id)
+                                        }
+                                        onKeyDown={(e) => {
+                                            if (
+                                                e.key === 'Enter' ||
+                                                e.key === ' '
+                                            ) {
+                                                e.preventDefault();
+                                                setSelectedStoreId(store.id);
+                                            }
+                                        }}
+                                        className={`cursor-pointer border bg-card p-5 transition-colors ${
+                                            isSelected
+                                                ? 'border-primary ring-1 ring-primary'
+                                                : 'border-border hover:border-foreground'
+                                        }`}
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 font-semibold">
+                                                    <ShieldCheck className="size-4 shrink-0 text-primary" />
+                                                    <span className="truncate">
+                                                        {store.name}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                                                    <MapPin className="size-3.5 shrink-0" />
+                                                    {store.wilaya_code} -{' '}
+                                                    {store.wilaya_name}
+                                                </div>
+                                            </div>
+                                            {store.starting_price_18k && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="shrink-0 rounded-none border-primary/40 text-primary tabular-nums"
+                                                >
+                                                    18k :{' '}
+                                                    {formatDzd(
+                                                        store.starting_price_18k,
+                                                    )}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        {store.description && (
+                                            <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                                                {store.description}
+                                            </p>
+                                        )}
+                                        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground tabular-nums">
+                                            <span>
+                                                {store.gold_prices_count} tarifs
+                                                or · {store.products_count}{' '}
+                                                bijoux
+                                            </span>
+                                            <Link
+                                                href={`/stores/${store.slug}`}
+                                                onClick={(e) =>
+                                                    e.stopPropagation()
+                                                }
+                                                className="font-semibold text-primary hover:underline"
+                                            >
+                                                Voir la boutique →
+                                            </Link>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="lg:col-span-7">
+                            <AlgeriaStoresMap
+                                stores={stores}
+                                selectedStoreId={selectedStoreId}
+                                onSelectStore={setSelectedStoreId}
+                                height={540}
+                            />
+                        </div>
                     </div>
                 ) : (
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

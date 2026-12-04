@@ -76,6 +76,7 @@ class StoreProductController extends Controller
                 'computed_price_dzd' => $product->computedPriceDzd(),
                 'status' => $product->status->value,
                 'is_available' => $product->is_available,
+                'is_promoted' => $product->is_promoted,
                 'views_count' => (int) ($product->views_count ?? 0),
                 'unique_visitors_count' => (int) ($uniqueCounts[$product->id] ?? 0),
                 'media' => $product->media->map(fn ($m): array => [
@@ -157,6 +158,7 @@ class StoreProductController extends Controller
             'craftsmanship_fee_dzd' => $validated['craftsmanship_fee_dzd'] ?? '0',
             'status' => $validated['status'],
             'is_available' => (bool) ($validated['is_available'] ?? true),
+            'is_promoted' => (bool) ($validated['is_promoted'] ?? false),
         ]);
 
         $this->syncMedia($product, $request);
@@ -193,6 +195,9 @@ class StoreProductController extends Controller
             'craftsmanship_fee_dzd' => $validated['craftsmanship_fee_dzd'] ?? '0',
             'status' => $validated['status'],
             'is_available' => (bool) ($validated['is_available'] ?? true),
+            'is_promoted' => array_key_exists('is_promoted', $validated)
+                ? (bool) $validated['is_promoted']
+                : $product->is_promoted,
         ]);
 
         if ($request->has('media_urls') || $request->hasFile('images') || $request->boolean('sync_media')) {
@@ -277,6 +282,7 @@ class StoreProductController extends Controller
                 'computed_price_dzd' => $product->computedPriceDzd(),
                 'status' => $product->status->value,
                 'is_available' => $product->is_available,
+                'is_promoted' => $product->is_promoted,
                 'views_count' => $viewsCount,
                 'unique_visitors_count' => $uniqueVisitorsCount,
                 'media' => $product->media->map(fn ($m): array => [

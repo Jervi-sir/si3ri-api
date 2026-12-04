@@ -21,6 +21,7 @@ Route::get('/marketplace', [PublicPageController::class, 'marketplace'])->name('
 Route::get('/marketplace/{product:slug}', [PublicPageController::class, 'product'])->name('marketplace.show');
 Route::get('/stores', [PublicPageController::class, 'stores'])->name('stores.index');
 Route::get('/stores/{store:slug}', [PublicPageController::class, 'store'])->name('stores.show');
+Route::get('/stores/{store:slug}/products', [PublicPageController::class, 'storeProducts'])->name('stores.products');
 Route::get('/stores/{store:slug}/display', [PublicPageController::class, 'storeDisplay'])->name('stores.display');
 Route::get('/pricing', [PublicPageController::class, 'pricing'])->name('pricing');
 Route::get('/for-jewelers', [PublicPageController::class, 'forJewelers'])->name('for-jewelers');

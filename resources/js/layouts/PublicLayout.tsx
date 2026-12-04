@@ -22,8 +22,7 @@ interface SpotApiResponse {
 
 const NAV_LINKS = [
     { href: '/gold', label: "Cours de l'or" },
-    { href: '/gold/prices', label: 'Comparateur' },
-    { href: '/gold/calculator', label: 'Calculateur' },
+    { href: '/gold/prices', label: 'Comparateur & Calculateur' },
     { href: '/marketplace', label: 'Marketplace' },
     { href: '/stores', label: 'Bijoutiers' },
     { href: '/pricing', label: 'Tarifs' },
@@ -152,11 +151,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             className="rounded-none"
                             title="Changer le thème"
                         >
-                            {resolvedAppearance === 'dark' ? (
-                                <Sun className="size-4" />
-                            ) : (
-                                <Moon className="size-4" />
-                            )}
+                            <Sun className="hidden size-4 dark:block" />
+                            <Moon className="size-4 dark:hidden" />
                         </Button>
                         {user ? (
                             <>

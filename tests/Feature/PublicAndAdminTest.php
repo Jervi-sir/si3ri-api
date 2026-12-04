@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\ProductStatus;
 use App\Enums\StoreStatus;
 use App\Models\GoldPriceSnapshot;
+use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,4 +80,72 @@ it('restricts admin routes to admins and allows store approval and manual gold s
         ->assertRedirect(route('admin.index'));
 
     expect(GoldPriceSnapshot::query()->where('price_usd_per_ounce', '2662.40000000')->exists())->toBeTrue();
+});
+
+it('serves the marketplace with stores, map coordinates, and products without leaking usd_dzd_rate', function () {
+    $store = Store::factory()->create([
+        'name' => 'Bijouterie Alger Centre',
+        'wilaya_code' => '16',
+        'latitude' => '36.7538000',
+        'longitude' => '3.0588000',
+        'status' => StoreStatus::Active,
+        'is_published' => true,
+        'usd_dzd_rate' => '249.1234',
+    ]);
+
+    Product::factory()->create([
+        'store_id' => $store->id,
+        'name' => 'Bague Solitaire Or',
+        'status' => ProductStatus::Published,
+        'is_available' => true,
+    ]);
+
+    $this->get('/marketplace')->assertOk();
+
+    $json = $this->getJson('/marketplace?wilaya_code=16');
+    $json->assertOk()
+        ->assertJsonCount(1, 'stores')
+        ->assertJsonPath('stores.0.name', 'Bijouterie Alger Centre')
+        ->assertJsonPath('stores.0.latitude', '36.7538000')
+        ->assertJsonCount(1, 'products')
+        ->assertJsonPath('products.0.name', 'Bague Solitaire Or');
+
+    expect($json->getContent())->not->toContain('249.1234');
+});
+
+it('serves store-scoped marketplace catalog without leaking other stores or usd_dzd_rate', function () {
+    $storeA = Store::factory()->create([
+        'name' => 'Maison A',
+        'status' => StoreStatus::Active,
+        'is_published' => true,
+        'usd_dzd_rate' => '251.9999',
+    ]);
+    $storeB = Store::factory()->create([
+        'name' => 'Maison B',
+        'status' => StoreStatus::Active,
+        'is_published' => true,
+    ]);
+
+    Product::factory()->create([
+        'store_id' => $storeA->id,
+        'name' => 'Collier Maison A',
+        'status' => ProductStatus::Published,
+        'is_available' => true,
+    ]);
+    Product::factory()->create([
+        'store_id' => $storeB->id,
+        'name' => 'Bague Maison B',
+        'status' => ProductStatus::Published,
+        'is_available' => true,
+    ]);
+
+    $this->get("/stores/{$storeA->slug}/products")->assertOk();
+
+    $json = $this->getJson("/stores/{$storeA->slug}/products");
+    $json->assertOk()
+        ->assertJsonPath('active_store.name', 'Maison A')
+        ->assertJsonCount(1, 'products')
+        ->assertJsonPath('products.0.name', 'Collier Maison A');
+
+    expect($json->getContent())->not->toContain('251.9999');
 });

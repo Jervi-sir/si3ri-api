@@ -9,6 +9,7 @@ import {
     X,
 } from 'lucide-react';
 import { Fragment, useMemo, useRef, useState, type FormEvent } from 'react';
+import StoreDisplayBoard from '@/components/store-display-board';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -209,6 +210,21 @@ export default function StoreGoldPrices({
     const [highlightedId, setHighlightedId] = useState<string | null>(null);
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [showAddForm, setShowAddForm] = useState(prices.length === 0);
+    const [showDisplayPreview, setShowDisplayPreview] = useState(true);
+
+    const publishedDisplayPrices = useMemo(
+        () =>
+            prices
+                .filter((p) => p.is_published && p.current_price_dzd !== null)
+                .map((p) => ({
+                    id: p.id,
+                    purity: p.purity,
+                    origin: p.origin,
+                    direction: p.direction,
+                    current_price_dzd: p.current_price_dzd as string,
+                })),
+        [prices],
+    );
 
     const usedKeys = useMemo(
         () =>
@@ -1198,6 +1214,64 @@ export default function StoreGoldPrices({
                         )}
                     </TableBody>
                 </Table>
+            </div>
+
+            {/* Live Store Display (TV / Vitrine) Preview */}
+            <div className="mt-8 border border-border bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+                    <div>
+                        <h2 className="flex items-center gap-2 text-sm font-bold">
+                            <Monitor className="size-4 text-primary" />
+                            Aperçu de l&apos;écran vitrine (TV / Porte)
+                        </h2>
+                        <p className="text-xs text-muted-foreground">
+                            Ce que voient vos clients sur votre écran en magasin
+                            ({publishedDisplayPrices.length} tarif
+                            {publishedDisplayPrices.length > 1 ? 's' : ''}{' '}
+                            publié
+                            {publishedDisplayPrices.length > 1 ? 's' : ''}).
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShowDisplayPreview((v) => !v)}
+                            className="rounded-none"
+                        >
+                            {showDisplayPreview
+                                ? "Masquer l'aperçu"
+                                : "Afficher l'aperçu"}
+                        </Button>
+                        <Button
+                            size="sm"
+                            asChild
+                            className="rounded-none bg-primary text-primary-foreground hover:bg-[#A68538]"
+                        >
+                            <a
+                                href={`/stores/${store.slug}/display`}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <Monitor data-icon="inline-start" />
+                                Ouvrir en plein écran
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+
+                {showDisplayPreview && (
+                    <div className="p-4 sm:p-5">
+                        <StoreDisplayBoard
+                            store={store}
+                            prices={publishedDisplayPrices}
+                            market={latest_spot}
+                            compact
+                            openFullScreenUrl={`/stores/${store.slug}/display`}
+                        />
+                    </div>
+                )}
             </div>
         </JewelerLayout>
     );

@@ -110,13 +110,13 @@ export default function StoreGoldPriceHistory({
                                         ·{' '}
                                         {item.origin
                                             ? (ORIGIN_LABELS[item.origin] ??
-                                                item.origin)
+                                              item.origin)
                                             : ''}{' '}
                                         ·{' '}
                                         {item.direction
                                             ? (DIRECTION_LABELS[
-                                                item.direction
-                                            ] ?? item.direction)
+                                                  item.direction
+                                              ] ?? item.direction)
                                             : ''}
                                     </TableCell>
                                     <TableCell>

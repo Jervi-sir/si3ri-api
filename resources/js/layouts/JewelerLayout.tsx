@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Coins,
+    Compass,
     CreditCard,
     ExternalLink,
     History,
@@ -8,6 +9,7 @@ import {
     LineChart,
     LogOut,
     Menu,
+    Monitor,
     Moon,
     Package,
     ShieldCheck,
@@ -126,6 +128,14 @@ export default function JewelerLayout({
                         <StoreIcon className="size-4" />
                         Mes bijouteries
                     </Link>
+                    <Link
+                        href="/marketplace"
+                        onClick={onNavigate}
+                        className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary"
+                    >
+                        <Compass className="size-4" />
+                        Vue acheteur
+                    </Link>
                     {user?.role === 'admin' && (
                         <Link
                             href="/admin"
@@ -175,6 +185,16 @@ export default function JewelerLayout({
                             <ExternalLink className="size-3.5" />
                             Voir la vitrine publique
                         </Link>
+                        <a
+                            href={`/stores/${store.slug}/display`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={onNavigate}
+                            className="flex items-center gap-2 border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary"
+                        >
+                            <Monitor className="size-3.5" />
+                            Écran vitrine (TV)
+                        </a>
                     </div>
                 )}
             </div>
@@ -253,11 +273,8 @@ export default function JewelerLayout({
                             className="rounded-none"
                             title="Changer le thème"
                         >
-                            {resolvedAppearance === 'dark' ? (
-                                <Sun className="size-4" />
-                            ) : (
-                                <Moon className="size-4" />
-                            )}
+                            <Sun className="hidden size-4 dark:block" />
+                            <Moon className="size-4 dark:hidden" />
                         </Button>
                         <Button
                             variant="outline"
